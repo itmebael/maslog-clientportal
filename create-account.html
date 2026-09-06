@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account — Maslog Cold Spring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --green-deep: #1b4332;
+      --green-mid: #40916c;
+      --green-bright: #76c893;
+      --text: #ffffff;
+      --text-muted: rgba(255, 255, 255, 0.72);
+      --sans: "Outfit", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    html, body { min-height: 100%; }
+
+    body {
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        linear-gradient(105deg, rgba(8, 28, 16, 0.6) 0%, rgba(8, 28, 16, 0.3) 45%, rgba(8, 28, 16, 0.5) 100%),
+        url("backg.png") center / cover no-repeat fixed;
+    }
+
+    .page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 760px;
+      background: rgba(12, 28, 18, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 24px;
+      padding: 2.4rem 2.1rem 1.6rem;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: rgba(255, 255, 255, 0.8);
+      text-decoration: none;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    .back svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    h1 {
+      font-family: var(--sans);
+      font-size: 2rem;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 0.25rem;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 1.35rem;
+      text-align: center;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .field.span-2 { grid-column: 1 / -1; }
+
+    .field label {
+      font-size: 0.75rem;
+      font-weight: 550;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .field input,
+    .field select {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.28);
+      border-radius: 10px;
+      padding: 0.7rem 0.85rem;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    
+    .field select {
+      color-scheme: dark;
+      color: #fff;
+      cursor: pointer;
+    }
+    
+    .field select option {
+      background: #173d31;
+      color: #fff;
+      padding: 0.65rem;
+    }
+    
+    .field select option:checked {
+      background: var(--green-mid);
+      color: #fff;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--green-bright);
+      box-shadow: 0 0 0 3px rgba(118, 200, 147, 0.2);
+    }
+
+    .field input::placeholder { color: rgba(255, 255, 255, 0.4); }
+
+    .password-wrap {
+      position: relative;
+    }
+
+    .password-wrap input {
+      width: 100%;
+      padding-right: 3rem;
+    }
+
+    .password-toggle {
+      position: absolute;
+      top: 50%;
+      right: 0.65rem;
+      width: 2rem;
+      height: 2rem;
+      transform: translateY(-50%);
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .password-toggle:hover,
+    .password-toggle:focus-visible {
+      background: rgba(118, 200, 147, 0.18);
+      color: #fff;
+      outline: none;
+    }
+
+    .password-toggle svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+    }
+
+    #phone:invalid:not(:placeholder-shown) {
+      border-color: #ff9b9b;
+    }
+
+    .hint {
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .media-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+      grid-column: 1 / -1;
+    }
+
+    .media-box {
+      border: 1.5px dashed rgba(255, 255, 255, 0.28);
+      border-radius: 14px;
+      padding: 0.85rem;
+      background: rgba(0, 0, 0, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .media-box h3 {
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .preview {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      min-height: 180px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .preview img,
+    .preview video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    #camVideo,
+    #selfieImg {
+      object-position: center center;
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    .preview .ph {
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.45);
+      text-align: center;
+      padding: 0.5rem;
+    }
+
+    .media-actions {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .media-actions .btn {
+      flex: 1 1 130px;
+      justify-content: center;
+      min-height: 42px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 0.55rem 0.75rem;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      text-align: center;
+      white-space: normal;
+    }
+
+    .btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .btn-soft {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-soft:hover { background: rgba(255, 255, 255, 0.2); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #d8f3dc, #76c893);
+      color: var(--green-deep);
+      width: 100%;
+      justify-content: center;
+      padding: 0.85rem 1rem;
+      font-size: 0.95rem;
+      margin-top: 0.35rem;
+      min-height: 48px;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .gmail-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: stretch;
+    }
+
+    .gmail-row input,
+    .otp-box input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .btn-inline {
+      flex: 0 0 auto;
+      min-width: 104px;
+      padding: 0.7rem 0.85rem;
+      white-space: nowrap;
+    }
+
+    .verify-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.72rem;
+      font-weight: 650;
+      padding: 0.25rem 0.55rem;
+      border-radius: 999px;
+      width: fit-content;
+      margin-top: 0.15rem;
+    }
+
+    .verify-badge.pending { background: rgba(241, 196, 15, 0.2); color: #f7dc6f; }
+    .verify-badge.ok { background: rgba(46, 204, 113, 0.25); color: #82e0aa; }
+
+    .otp-box {
+      display: none;
+      gap: 0.5rem;
+      margin-top: 0.45rem;
+    }
+
+    .otp-box.open { display: flex; }
+
+    .otp-box input {
+      letter-spacing: 0.2em;
+      text-align: center;
+      font-weight: 650;
+    }
+
+    .note {
+      grid-column: 1 / -1;
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.6);
+      line-height: 1.45;
+      padding: 0.75rem 0.85rem;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+    }
+
+    .privacy-consent {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      font-size: 0.76rem;
+      color: rgba(255, 255, 255, 0.78);
+      line-height: 1.45;
+    }
+
+    .privacy-consent input {
+      width: 1rem;
+      height: 1rem;
+      margin-top: 0.12rem;
+      flex: 0 0 auto;
+      accent-color: var(--green-bright);
+    }
+
+    .privacy-consent strong {
+      color: #fff;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: #0d3b2e;
+      color: #fff;
+      padding: 0.75rem 1.15rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .form-grid,
+      .media-row { grid-template-columns: 1fr; }
+
+      .gmail-row,
+      .otp-box { flex-wrap: wrap; }
+
+      .card {
+        padding: 1.25rem 1rem;
+      }
+
+      .preview {
+        aspect-ratio: 3 / 4;
+        min-height: 320px;
+        max-height: 58vh;
+      }
+
+      .toast {
+        bottom: 0.75rem;
+        max-width: calc(100% - 2rem);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="card">
+      <a class="back" href="index.html">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+        Back to Sign In
+      </a>
+      <h1>Create Account</h1>
+      <p class="subtitle">Register as a client with Gmail, selfie, and a valid ID.</p>
+
+      <form id="regForm" class="form-grid" autocomplete="on">
+        <div class="field">
+          <label for="firstName">First Name</label>
+          <input id="firstName" name="firstName" type="text" pattern="[A-Za-z]+(?:[ '-][A-Za-z]+)*" placeholder="Juan" autocomplete="given-name" required />
+        </div>
+        <div class="field">
+          <label for="middleInitial">Middle Initial</label>
+          <input id="middleInitial" name="middleInitial" type="text" pattern="[A-Za-z]{1,2}" placeholder="M" autocomplete="additional-name" maxlength="2" />
+        </div>
+        <div class="field">
+          <label for="lastName">Last Name</label>
+          <input id="lastName" name="lastName" type="text" pattern="[A-Za-z]+(?:[ '-][A-Za-z]+)*" placeholder="Dela Cruz" autocomplete="family-name" required />
+        </div>
+        <div class="field">
+          <label for="phone">Mobile Number</label>
+          <input id="phone" name="phone" type="tel" inputmode="tel" pattern="\+639[0-9]{9}" maxlength="13" value="+63" autocomplete="tel" required />
+        </div>
+
+        <div class="field span-2">
+          <label for="email">Gmail Address</label>
+          <div class="gmail-row">
+            <input id="email" name="email" type="email" placeholder="you@gmail.com" autocomplete="email" required />
+            <button type="button" class="btn btn-soft btn-inline" id="sendOtpBtn">Send Code</button>
+          </div>
+          <span class="verify-badge pending" id="gmailBadge">Unverified</span>
+          <div class="otp-box" id="otpBox">
+            <input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000" />
+            <button type="button" class="btn btn-soft btn-inline" id="verifyOtpBtn">Verify</button>
+          </div>
+          <p class="hint">Use a valid Gmail address and enter the full code from your email before submitting.</p>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input id="password" name="password" type="password" placeholder="Min. 8 characters" minlength="8" autocomplete="new-password" required />
+            <button type="button" class="password-toggle" data-password-target="password" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="confirmPassword">Confirm Password</label>
+          <div class="password-wrap">
+            <input id="confirmPassword" name="confirmPassword" type="password" placeholder="Re-enter password" minlength="8" autocomplete="new-password" required />
+            <button type="button" class="password-toggle" data-password-target="confirmPassword" aria-label="Show confirm password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="idType">Valid ID Type</label>
+          <select id="idType" required>
+            <option value="">Select ID</option>
+            <option>National ID</option>
+            <option>School ID</option>
+            <option>Driver’s License</option>
+            <option>Passport</option>
+            <option>UMID / SSS</option>
+            <option>PhilHealth ID</option>
+            <option>Voter’s ID</option>
+          </select>
+        </div>
+
+        <div class="media-row">
+          <div class="media-box">
+            <h3>Camera · Selfie</h3>
+            <div class="preview" id="camPreview">
+              <video id="camVideo" autoplay playsinline muted hidden></video>
+              <img id="selfieImg" alt="Selfie preview" hidden />
+              <p class="ph" id="camPh">Open camera and capture your face</p>
+            </div>
+            <div class="media-actions">
+              <button type="button" class="btn btn-soft" id="startCam">
+                <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                Open Camera
+              </button>
+              <button type="button" class="btn btn-soft" id="captureBtn" disabled>
+                Capture
+              </button>
+              <button type="button" class="btn btn-soft" id="recaptureBtn" hidden>
+                Recapture
+              </button>
+              <label class="btn btn-soft" style="cursor:pointer;">
+                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Upload Selfie
+                <input type="file" id="selfieFile" accept="image/*" capture="user" hidden />
+              </label>
+            </div>
+            <canvas id="camCanvas" hidden></canvas>
+          </div>
+
+          <div class="media-box">
+            <h3>Valid ID Photo</h3>
+            <div class="preview" id="idPreview">
+              <video id="idVideo" autoplay playsinline muted hidden></video>
+              <img id="idImg" alt="ID preview" hidden />
+              <p class="ph" id="idPh">Upload a clear photo of your ID</p>
+            </div>
+            <div class="media-actions">
+              <button type="button" class="btn btn-soft" id="startIdCam">
+                <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                Open Camera
+              </button>
+              <button type="button" class="btn btn-soft" id="captureIdBtn" disabled>
+                Capture ID
+              </button>
+              <label class="btn btn-soft" style="cursor:pointer;">
+                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Upload ID
+                <input type="file" id="idFile" accept="image/*" capture="environment" hidden />
+              </label>
+              <button type="button" class="btn btn-soft" id="recaptureIdBtn" hidden>
+                Recapture
+              </button>
+            </div>
+            <canvas id="idCanvas" hidden></canvas>
+          </div>
+        </div>
+
+        <label class="privacy-consent" for="privacyConsent">
+          <input id="privacyConsent" name="privacyConsent" type="checkbox" required />
+          <span><strong>Data Privacy Consent:</strong> I consent to Maslog Cold Spring collecting and processing my personal data, Gmail, mobile number, selfie, and valid ID for account verification, approval, and booking services under the Data Privacy Act of 2012 (RA 10173). I understand that I may request access, correction, or withdrawal of consent, subject to applicable law and service requirements.</span>
+        </label>
+
+        <p class="note">
+          After you submit, your selfie, valid ID, and verified Gmail will be reviewed before your client account is approved.
+        </p>
+
+        <button type="submit" class="btn btn-primary" id="submitBtn">Submit Registration</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="maslog-db.js"></script>
+  <script>
+    let stream = null;
+      let idStream = null;
+    let selfieData = "";
+    let idData = "";
+    let gmailVerified = false;
+    let verifiedEmail = "";
+
+    const toast = document.getElementById("toast");
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.remove("show"), 2800);
+    }
+
+    const emailInput = document.getElementById("email");
+    const sendOtpBtn = document.getElementById("sendOtpBtn");
+    const verifyOtpBtn = document.getElementById("verifyOtpBtn");
+    const otpBox = document.getElementById("otpBox");
+    const otpCode = document.getElementById("otpCode");
+    const gmailBadge = document.getElementById("gmailBadge");
+
+    document.querySelectorAll(".password-toggle").forEach((toggle) => {
+      toggle.addEventListener("click", () => {
+        const input = document.getElementById(toggle.dataset.passwordTarget);
+        const isVisible = input.type === "text";
+        input.type = isVisible ? "password" : "text";
+        toggle.setAttribute("aria-label", `${isVisible ? "Show" : "Hide"} ${toggle.dataset.passwordTarget === "password" ? "password" : "confirm password"}`);
+        toggle.setAttribute("aria-pressed", String(!isVisible));
+      });
+    });
+
+    function setGmailVerified(isVerified) {
+      gmailVerified = isVerified;
+      gmailBadge.textContent = isVerified ? "Gmail verified" : "Unverified";
+      gmailBadge.className = "verify-badge " + (isVerified ? "ok" : "pending");
+    }
+
+    emailInput.addEventListener("input", () => {
+      verifiedEmail = "";
+      setGmailVerified(false);
+      otpBox.classList.remove("open");
+      otpCode.value = "";
+    });
+
+    sendOtpBtn.addEventListener("click", async () => {
+      const email = emailInput.value.trim().toLowerCase();
+      if (!email.endsWith("@gmail.com")) {
+        showToast("Gmail address is required");
+        return;
+      }
+
+      const prev = sendOtpBtn.textContent;
+      sendOtpBtn.disabled = true;
+      sendOtpBtn.textContent = "Sending...";
+      try {
+        await MaslogDB.sendSignupEmailCode(email);
+        verifiedEmail = "";
+        setGmailVerified(false);
+        otpBox.classList.add("open");
+        otpCode.focus();
+        showToast("Verification code sent to your Gmail");
+      } catch (err) {
+        showToast(err.message || "Unable to send Gmail verification code");
+      } finally {
+        sendOtpBtn.disabled = false;
+        sendOtpBtn.textContent = prev;
+      }
+    });
+
+    verifyOtpBtn.addEventListener("click", async () => {
+      const email = emailInput.value.trim().toLowerCase();
+      const token = otpCode.value.trim();
+      const prev = verifyOtpBtn.textContent;
+      verifyOtpBtn.disabled = true;
+      verifyOtpBtn.textContent = "Checking...";
+      try {
+        await MaslogDB.verifySignupEmailCode(email, token);
+        verifiedEmail = email;
+        setGmailVerified(true);
+        otpBox.classList.remove("open");
+        showToast("Gmail verified");
+      } catch (err) {
+        setGmailVerified(false);
+        showToast(err.message || "Invalid Gmail verification code");
+      } finally {
+        verifyOtpBtn.disabled = false;
+        verifyOtpBtn.textContent = prev;
+      }
+    });
+
+    function compressImageDataUrl(dataUrl, maxSide = 900, quality = 0.72) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    const startCamBtn = document.getElementById("startCam");
+    const captureBtn = document.getElementById("captureBtn");
+    const recaptureBtn = document.getElementById("recaptureBtn");
+    const camVideo = document.getElementById("camVideo");
+    const selfieImg = document.getElementById("selfieImg");
+    const camPh = document.getElementById("camPh");
+    const camCanvas = document.getElementById("camCanvas");
+    const selfieFile = document.getElementById("selfieFile");
+    const idFile = document.getElementById("idFile");
+      const startIdCamBtn = document.getElementById("startIdCam");
+      const captureIdBtn = document.getElementById("captureIdBtn");
+      const idVideo = document.getElementById("idVideo");
+      const idCanvas = document.getElementById("idCanvas");
+    const idImg = document.getElementById("idImg");
+    const idPh = document.getElementById("idPh");
+    const recaptureIdBtn = document.getElementById("recaptureIdBtn");
+
+    function stopCamera() {
+      if (!stream) return;
+      stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+    }
+
+      function stopIdCamera() {
+        if (!idStream) return;
+        idStream.getTracks().forEach((t) => t.stop());
+        idStream = null;
+      }
+
+    async function openCamera() {
+      try {
+        stopCamera();
+          stopIdCamera();
+        const nextStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 960 } },
+          audio: false,
+        });
+        stream = nextStream;
+        selfieData = "";
+        camVideo.srcObject = stream;
+        camVideo.hidden = false;
+        selfieImg.removeAttribute("src");
+        selfieImg.hidden = true;
+        camPh.hidden = true;
+        captureBtn.disabled = false;
+        recaptureBtn.hidden = true;
+      } catch (err) {
+        showToast("Camera access denied or unavailable");
+      }
+    }
+
+    // Camera
+    startCamBtn.addEventListener("click", openCamera);
+    recaptureBtn.addEventListener("click", openCamera);
+
+    captureBtn.addEventListener("click", async () => {
+      if (!camVideo.srcObject) return;
+      camCanvas.width = camVideo.videoWidth || 640;
+      camCanvas.height = camVideo.videoHeight || 480;
+      camCanvas.getContext("2d").drawImage(camVideo, 0, 0, camCanvas.width, camCanvas.height);
+      selfieData = await compressImageDataUrl(camCanvas.toDataURL("image/jpeg", 0.85));
+      selfieImg.src = selfieData;
+      selfieImg.hidden = false;
+      camVideo.hidden = true;
+      captureBtn.disabled = true;
+      recaptureBtn.hidden = false;
+      stopCamera();
+      showToast("Selfie captured");
+    });
+
+    selfieFile.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 1.5 * 1024 * 1024) {
+        showToast("Selfie image too large (max 1.5MB)");
+        selfieFile.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        selfieData = await compressImageDataUrl(reader.result);
+        selfieImg.src = selfieData;
+        selfieImg.hidden = false;
+        camVideo.hidden = true;
+        camPh.hidden = true;
+        captureBtn.disabled = true;
+        recaptureBtn.hidden = false;
+        stopCamera();
+        selfieFile.value = "";
+        showToast("Selfie uploaded");
+      };
+      reader.readAsDataURL(file);
+    });
+
+      async function openIdCamera() {
+        try {
+          stopCamera();
+          stopIdCamera();
+          const nextStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false,
+          });
+          idStream = nextStream;
+          idData = "";
+          idVideo.srcObject = idStream;
+          idVideo.hidden = false;
+          idImg.removeAttribute("src");
+          idImg.hidden = true;
+          idPh.hidden = true;
+          captureIdBtn.disabled = false;
+        } catch (err) {
+          showToast("Camera access denied or unavailable");
+        }
+      }
+
+      startIdCamBtn.addEventListener("click", openIdCamera);
+
+      captureIdBtn.addEventListener("click", async () => {
+        if (!idVideo.srcObject) return;
+        idCanvas.width = idVideo.videoWidth || 1280;
+        idCanvas.height = idVideo.videoHeight || 720;
+        idCanvas.getContext("2d").drawImage(idVideo, 0, 0, idCanvas.width, idCanvas.height);
+        idData = await compressImageDataUrl(idCanvas.toDataURL("image/jpeg", 0.88));
+        idImg.src = idData;
+        idImg.hidden = false;
+        idVideo.hidden = true;
+        captureIdBtn.disabled = true;
+        recaptureIdBtn.hidden = false;
+        stopIdCamera();
+        showToast("ID photo captured");
+      });
+
+    // Valid ID
+    recaptureIdBtn.addEventListener("click", () => idFile.click());
+
+    idFile.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 1.5 * 1024 * 1024) {
+        showToast("ID image too large (max 1.5MB)");
+        idFile.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        idData = await compressImageDataUrl(reader.result);
+        idImg.src = idData;
+        idImg.hidden = false;
+        idPh.hidden = true;
+        recaptureIdBtn.hidden = false;
+        idFile.value = "";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    const phoneInput = document.getElementById("phone");
+    phoneInput.addEventListener("input", () => {
+      const digits = phoneInput.value.replace(/\D/g, "");
+      const localNumber = (digits.startsWith("63") ? digits.slice(2) : digits).slice(0, 10);
+      phoneInput.value = `+63${localNumber}`;
+    });
+
+    function capitalizeName(value) {
+      return value.replace(/(^|[ '-])([a-z])/g, (match, separator, letter) => separator + letter.toUpperCase());
+    }
+
+    ["firstName", "middleInitial", "lastName"].forEach((fieldId) => {
+      const field = document.getElementById(fieldId);
+      field.addEventListener("input", () => {
+        field.value = capitalizeName(field.value.replace(/[^A-Za-z' -]/g, ""));
+      });
+    });
+
+    document.getElementById("regForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const firstName = capitalizeName(document.getElementById("firstName").value.trim());
+      const middleInitial = capitalizeName(document.getElementById("middleInitial").value.trim());
+      const lastName = capitalizeName(document.getElementById("lastName").value.trim());
+      const phone = document.getElementById("phone").value.trim();
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const password = document.getElementById("password").value;
+      const confirmPassword = document.getElementById("confirmPassword").value;
+      const idType = document.getElementById("idType").value;
+      const privacyConsent = document.getElementById("privacyConsent");
+      const submitBtn = document.getElementById("submitBtn");
+
+      if (!firstName || !lastName) {
+        showToast("First name and last name are required");
+        return;
+      }
+      if (!/^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/.test(firstName) || !/^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/.test(lastName)) {
+        showToast("Names can contain letters, spaces, hyphens, or apostrophes only");
+        return;
+      }
+      if (middleInitial && !/^[A-Za-z]{1,2}$/.test(middleInitial)) {
+        showToast("Middle initial can contain letters only");
+        return;
+      }
+      if (password !== confirmPassword) {
+        showToast("Passwords do not match");
+        document.getElementById("confirmPassword").focus();
+        return;
+      }
+      if (!privacyConsent.checked) {
+        showToast("Please agree to the data privacy consent");
+        privacyConsent.focus();
+        return;
+      }
+      if (!/^\+639\d{9}$/.test(phone)) {
+        showToast("Mobile number must be +63 followed by 10 digits");
+        phoneInput.focus();
+        return;
+      }
+      if (!email.endsWith("@gmail.com")) {
+        showToast("Gmail address is required");
+        return;
+      }
+      if (!gmailVerified || verifiedEmail !== email) {
+        showToast("Please verify your Gmail code before submitting");
+        return;
+      }
+      if (!selfieData) {
+        showToast("Please capture a selfie with the camera");
+        return;
+      }
+      if (!idData || !idType) {
+        showToast("Please upload a valid ID");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+      try {
+        await MaslogDB.signUpClient({
+          firstName,
+          middleInitial,
+          lastName,
+          phone,
+          email,
+          password,
+          idType,
+          selfie: selfieData,
+          validId: idData,
+          gmailVerified: true,
+        });
+        showToast("Client registration submitted for review");
+        setTimeout(() => {
+          location.href = "index.html";
+        }, 1400);
+      } catch (err) {
+        showToast(err.message || "Failed to submit registration");
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit Registration";
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      stopCamera();
+        stopIdCamera();
+    });
+  </script>
+</body>
+</html>
