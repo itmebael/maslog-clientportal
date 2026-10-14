@@ -1,0 +1,29 @@
+/* Shared readable surfaces and room above the floating navigation. */
+.card, .action-card, .feedback-card, .reset-card, .partner-card {
+  border: 1px solid rgba(13,59,46,.18);
+  box-shadow: 0 8px 24px rgba(13,59,46,.12);
+}
+.card, .reset-card { background: rgba(255,255,255,.97); }
+body:has(.bottom-nav) { padding-bottom: calc(125px + env(safe-area-inset-bottom)); }
+.property-modal { overflow-y: auto; padding-block: 24px; }
+.property-modal-card, .partnership-modal-card { max-height: calc(100dvh - 48px); overflow-y: auto; }
+.prop-card:not(.booked):not(.unavail) { border: 2px solid #25844e; background: #edf9f0; }
+.prop-card.booked, .prop-card.unavail { border: 2px solid #bd3030; background: #fff0f0; opacity: 1; }
+.prop-card.selected { outline: 3px solid #145c35; outline-offset: 2px; }
+.toggle-password { flex-shrink: 0; min-width: 40px; min-height: 40px; border: 0; background: transparent; color: #15583e; cursor: pointer; }
+.toggle-password:focus-visible { outline: 2px solid #15583e; }
+/* Hide the browser's extra password eye that appears while typing. */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear { display: none; }
+
+.login-card { background: rgba(12,28,18,.78); border: 1px solid rgba(255,255,255,.4); box-shadow: 0 16px 48px rgba(0,0,0,.3); }
+.login-card .toggle-password, .reset-modal .toggle-password { color: #fff; }
+.reset-modal { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.notif-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; color: #1b4332; font-size: .8rem; }
+.notif-tools label { display: flex; align-items: center; gap: 8px; }
+.notif-tools button { padding: 8px; border: 1px solid #e6bcbc; border-radius: 8px; background: #fff1f0; color: #a32020; cursor: pointer; }
+.notif-tools button:disabled, .notif-head button:disabled { opacity: .5; cursor: default; }
+.notif-row { display: flex; align-items: center; padding-left: 14px; }
+.notif-row .notif-item { flex: 1; min-width: 0; }
+.notif-select, #selectAllNotifications { width: 18px; height: 18px; flex-shrink: 0; accent-color: #1b4332; }
+.notif-status { padding: 0 16px; font-size: .8rem; color: #1b4332; }

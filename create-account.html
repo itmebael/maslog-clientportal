@@ -9,11 +9,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --green-deep: #1b4332;
-      --green-mid: #40916c;
-      --green-bright: #76c893;
-      --text: #ffffff;
-      --text-muted: rgba(255, 255, 255, 0.72);
+      --green-deep: #197887;
+      --green-mid: #258e9e;
+      --green-bright: #258e9e;
+      --text: #263540;
+      --text-muted: #748294;
       --sans: "Outfit", sans-serif;
     }
 
@@ -25,7 +25,7 @@
       font-family: var(--sans);
       color: var(--text);
       background:
-        linear-gradient(105deg, rgba(8, 28, 16, 0.6) 0%, rgba(8, 28, 16, 0.3) 45%, rgba(8, 28, 16, 0.5) 100%),
+        linear-gradient(100deg, rgba(3, 32, 27, .79), rgba(4, 37, 39, .50)),
         url("backg.png") center / cover no-repeat fixed;
     }
 
@@ -37,23 +37,23 @@
       padding: 2rem 1.25rem;
     }
 
-    .card {
+    .card.registration-card {
       width: 100%;
       max-width: 760px;
-      background: rgba(12, 28, 18, 0.42);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 24px;
-      padding: 2.4rem 2.1rem 1.6rem;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      background: #fff;
+      border: 1px solid #e5ebee;
+      border-radius: 22px;
+      padding: 2.75rem;
+      box-shadow: 0 20px 60px #001e2926;
     }
+
+    .registration-seal { display: block; width: 68px; height: 82px; object-fit: contain; margin: 0 auto 1.2rem; }
 
     .back {
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      color: rgba(255, 255, 255, 0.8);
+      color: #087f94;
       text-decoration: none;
       font-size: 0.85rem;
       margin-bottom: 1rem;
@@ -69,14 +69,16 @@
 
     h1 {
       font-family: var(--sans);
-      font-size: 2rem;
+      font-size: 2.3rem;
+      letter-spacing: -.03em;
       font-weight: 600;
       text-align: center;
       margin-bottom: 0.25rem;
     }
 
     .subtitle {
-      font-size: 0.9rem;
+      font-size: 0.97rem;
+      line-height: 1.5;
       color: var(--text-muted);
       margin-bottom: 1.35rem;
       text-align: center;
@@ -85,10 +87,11 @@
     .form-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 0.85rem;
+      gap: 1.2rem 1rem;
     }
 
     .field {
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 0.35rem;
@@ -97,32 +100,34 @@
     .field.span-2 { grid-column: 1 / -1; }
 
     .field label {
-      font-size: 0.75rem;
-      font-weight: 550;
-      color: rgba(255, 255, 255, 0.85);
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #354658;
     }
 
     .field input,
     .field select {
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(0, 0, 0, 0.28);
-      border-radius: 10px;
-      padding: 0.7rem 0.85rem;
-      color: #fff;
+      min-width: 0;
+      min-height: 60px;
+      border: 1px solid #e2eaf1;
+      background: #f0f4f8;
+      border-radius: 6px;
+      padding: 1rem;
+      color: var(--text);
       font-family: inherit;
-      font-size: 0.9rem;
+      font-size: 1rem;
       outline: none;
     }
     
     .field select {
-      color-scheme: dark;
-      color: #fff;
+      color-scheme: light;
+      color: var(--text);
       cursor: pointer;
     }
     
     .field select option {
-      background: #173d31;
-      color: #fff;
+      background: #fff;
+      color: var(--text);
       padding: 0.65rem;
     }
     
@@ -134,10 +139,16 @@
     .field input:focus,
     .field select:focus {
       border-color: var(--green-bright);
-      box-shadow: 0 0 0 3px rgba(118, 200, 147, 0.2);
+      box-shadow: 0 0 0 3px #258e9e18;
     }
 
-    .field input::placeholder { color: rgba(255, 255, 255, 0.4); }
+    .field input::placeholder { color: #8190a2; opacity: 1; }
+    #phone { border: 0; }
+    .field input:autofill {
+      -webkit-text-fill-color: var(--text);
+      box-shadow: 0 0 0 1000px #f0f4f8 inset;
+      caret-color: var(--text);
+    }
 
     .password-wrap {
       position: relative;
@@ -145,20 +156,23 @@
 
     .password-wrap input {
       width: 100%;
-      padding-right: 3rem;
+      padding-right: 3.5rem;
     }
+
+    .password-wrap input::-ms-reveal,
+    .password-wrap input::-ms-clear { display: none; }
 
     .password-toggle {
       position: absolute;
       top: 50%;
-      right: 0.65rem;
-      width: 2rem;
-      height: 2rem;
+      right: 0.25rem;
+      width: 2.75rem;
+      height: 2.75rem;
       transform: translateY(-50%);
       border: none;
       border-radius: 50%;
       background: transparent;
-      color: rgba(255, 255, 255, 0.7);
+      color: #71899b;
       cursor: pointer;
       display: grid;
       place-items: center;
@@ -166,9 +180,10 @@
 
     .password-toggle:hover,
     .password-toggle:focus-visible {
-      background: rgba(118, 200, 147, 0.18);
-      color: #fff;
-      outline: none;
+      background: #edf7f8;
+      color: #087f94;
+      outline: 2px solid var(--green-bright);
+      outline-offset: -2px;
     }
 
     .password-toggle svg {
@@ -179,13 +194,28 @@
       stroke-width: 1.8;
     }
 
+    .password-rules {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.35rem 0.8rem;
+      margin-top: 0.4rem;
+      list-style: none;
+      font-size: 0.72rem;
+      line-height: 1.35;
+    }
+
+    .password-rules li { min-width: 0; display: flex; align-items: center; gap: 0.35rem; color: #a34848; }
+    .password-rules li::before { content: "×"; display: grid; place-items: center; flex: 0 0 0.9rem; width: 0.9rem; height: 0.9rem; border-radius: 50%; background: #fce8e8; color: #b42323; font-size: 0.78rem; font-weight: 700; }
+    .password-rules li.met { color: var(--green-deep); }
+    .password-rules li.met::before { content: "✓"; background: #e3f3e9; color: #087443; }
+
     #phone:invalid:not(:placeholder-shown) {
-      border-color: #ff9b9b;
+      border-color: #bd3030;
     }
 
     .hint {
       font-size: 0.72rem;
-      color: rgba(255, 255, 255, 0.55);
+      color: var(--text-muted);
     }
 
     .media-row {
@@ -196,10 +226,10 @@
     }
 
     .media-box {
-      border: 1.5px dashed rgba(255, 255, 255, 0.28);
+      border: 1.5px dashed #cbd9e2;
       border-radius: 14px;
       padding: 0.85rem;
-      background: rgba(0, 0, 0, 0.22);
+      background: #f8fafc;
       display: flex;
       flex-direction: column;
       gap: 0.65rem;
@@ -217,7 +247,7 @@
       aspect-ratio: 4 / 3;
       min-height: 180px;
       border-radius: 10px;
-      background: rgba(255, 255, 255, 0.06);
+      background: #f0f4f8;
       display: grid;
       place-items: center;
       overflow: hidden;
@@ -240,9 +270,13 @@
       background: rgba(0, 0, 0, 0.18);
     }
 
+    #idPreview { aspect-ratio: 16 / 9; min-height: 0; }
+    #idVideo,
+    #idImg { object-fit: contain; }
+
     .preview .ph {
       font-size: 0.75rem;
-      color: rgba(255, 255, 255, 0.45);
+      color: var(--text-muted);
       text-align: center;
       padding: 0.5rem;
     }
@@ -261,7 +295,7 @@
 
     .btn {
       border: none;
-      border-radius: 9px;
+      border-radius: 6px;
       padding: 0.55rem 0.75rem;
       font-family: inherit;
       font-size: 0.78rem;
@@ -284,27 +318,37 @@
     }
 
     .btn-soft {
-      background: rgba(255, 255, 255, 0.12);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #edf7f8;
+      color: #087f94;
+      border: 1px solid #d5e8eb;
     }
 
-    .btn-soft:hover { background: rgba(255, 255, 255, 0.2); }
+    .btn-soft:hover { background: #dceff1; }
+    a:focus-visible, button:focus-visible, .media-actions label:focus-within { outline: 2px solid var(--green-mid); outline-offset: 4px; }
 
     .btn-primary {
-      background: linear-gradient(135deg, #d8f3dc, #76c893);
-      color: var(--green-deep);
+      background: var(--green-mid);
+      color: #fff;
       width: 100%;
       justify-content: center;
       padding: 0.85rem 1rem;
       font-size: 0.95rem;
       margin-top: 0.35rem;
-      min-height: 48px;
+      min-height: 55px;
     }
+
+    .btn-primary:hover { background: var(--green-deep); }
 
     .btn-primary:disabled {
       opacity: 0.55;
       cursor: not-allowed;
+    }
+
+    #submitBtn {
+      grid-column: 1 / -1;
+      display: block;
+      width: 100%;
+      margin: 1rem auto 0;
     }
 
     .gmail-row {
@@ -338,8 +382,8 @@
       margin-top: 0.15rem;
     }
 
-    .verify-badge.pending { background: rgba(241, 196, 15, 0.2); color: #f7dc6f; }
-    .verify-badge.ok { background: rgba(46, 204, 113, 0.25); color: #82e0aa; }
+    .verify-badge.pending { background: #fff5d6; color: #805d0a; }
+    .verify-badge.ok { background: #e4f5eb; color: #216e43; }
 
     .otp-box {
       display: none;
@@ -358,10 +402,10 @@
     .note {
       grid-column: 1 / -1;
       font-size: 0.78rem;
-      color: rgba(255, 255, 255, 0.6);
+      color: var(--text-muted);
       line-height: 1.45;
       padding: 0.75rem 0.85rem;
-      background: rgba(255, 255, 255, 0.06);
+      background: #f0f4f8;
       border-radius: 10px;
     }
 
@@ -371,7 +415,7 @@
       align-items: flex-start;
       gap: 0.65rem;
       font-size: 0.76rem;
-      color: rgba(255, 255, 255, 0.78);
+      color: #354658;
       line-height: 1.45;
     }
 
@@ -384,7 +428,7 @@
     }
 
     .privacy-consent strong {
-      color: #fff;
+      color: var(--text);
     }
 
     .toast {
@@ -413,11 +457,13 @@
       .form-grid,
       .media-row { grid-template-columns: 1fr; }
 
+      .password-rules { grid-template-columns: 1fr 1fr; }
+
       .gmail-row,
       .otp-box { flex-wrap: wrap; }
 
-      .card {
-        padding: 1.25rem 1rem;
+      .card.registration-card {
+        padding: 2rem 1.5rem;
       }
 
       .preview {
@@ -426,20 +472,24 @@
         max-height: 58vh;
       }
 
+      #idPreview { aspect-ratio: 16 / 9; min-height: 0; max-height: none; }
+
       .toast {
         bottom: 0.75rem;
         max-width: calc(100% - 2rem);
       }
     }
   </style>
+  <link rel="stylesheet" href="client-ui.css" />
 </head>
 <body>
   <div class="page">
-    <div class="card">
+    <div class="card registration-card">
       <a class="back" href="index.html">
         <svg viewBox="0 0 24 24"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
         Back to Sign In
       </a>
+      <img class="registration-seal" src="logo.png" alt="Maslog Cold Spring seal" width="68" height="82" />
       <h1>Create Account</h1>
       <p class="subtitle">Register as a client with Gmail, selfie, and a valid ID.</p>
 
@@ -457,8 +507,33 @@
           <input id="lastName" name="lastName" type="text" pattern="[A-Za-z]+(?:[ '-][A-Za-z]+)*" placeholder="Dela Cruz" autocomplete="family-name" required />
         </div>
         <div class="field">
+          <label for="suffix">Suffix (optional)</label>
+          <input id="suffix" name="suffix" type="text" pattern="(?:Jr|Sr|II|III|IV)\.?" placeholder="Jr., Sr., II" maxlength="5" autocomplete="honorific-suffix" />
+        </div>
+        <div class="field">
           <label for="phone">Mobile Number</label>
           <input id="phone" name="phone" type="tel" inputmode="tel" pattern="\+639[0-9]{9}" maxlength="13" value="+63" autocomplete="tel" required />
+        </div>
+
+        <div class="field">
+          <label for="addressRegion">Region</label>
+          <select id="addressRegion" required disabled><option value="">Loading regions...</option></select>
+        </div>
+        <div class="field">
+          <label for="addressProvince">Province</label>
+          <select id="addressProvince" required disabled><option value="">Select region first</option></select>
+        </div>
+        <div class="field">
+          <label for="addressCity">City / Municipality</label>
+          <select id="addressCity" required disabled><option value="">Select province first</option></select>
+        </div>
+        <div class="field">
+          <label for="addressBarangay">Barangay</label>
+          <select id="addressBarangay" required disabled><option value="">Select city / municipality first</option></select>
+        </div>
+        <div class="field span-2">
+          <p class="hint" id="addressStatus" role="status">Select your address in order: Region, Province, City / Municipality, Barangay.</p>
+          <button type="button" class="btn btn-soft" id="retryAddress" hidden>Retry address list</button>
         </div>
 
         <div class="field span-2">
@@ -478,18 +553,27 @@
         <div class="field">
           <label for="password">Password</label>
           <div class="password-wrap">
-            <input id="password" name="password" type="password" placeholder="Min. 8 characters" minlength="8" autocomplete="new-password" required />
+            <input id="password" name="password" type="password" placeholder="Min. 8 characters" minlength="8" autocomplete="new-password" aria-describedby="passwordRules" required />
             <button type="button" class="password-toggle" data-password-target="password" aria-label="Show password" aria-pressed="false">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6A2 2 0 0 0 13.4 13.4"></path><path d="M9.9 5.1A10 10 0 0 1 12 4.8c6 0 10 7.2 10 7.2a16 16 0 0 1-3 4"></path><path d="M6.2 6.2C3.5 8.1 2 12 2 12s4 7.2 10 7.2a10 10 0 0 0 3-.5"></path></svg>
             </button>
           </div>
+          <ul class="password-rules" id="passwordRules" aria-label="Password requirements" aria-live="polite">
+            <li data-password-rule="lowercase">One lowercase character</li>
+            <li data-password-rule="uppercase">One uppercase character</li>
+            <li data-password-rule="number">Numbers</li>
+            <li data-password-rule="special">Special character</li>
+            <li data-password-rule="length">At least 8 characters</li>
+          </ul>
         </div>
         <div class="field">
           <label for="confirmPassword">Confirm Password</label>
           <div class="password-wrap">
             <input id="confirmPassword" name="confirmPassword" type="password" placeholder="Re-enter password" minlength="8" autocomplete="new-password" required />
             <button type="button" class="password-toggle" data-password-target="confirmPassword" aria-label="Show confirm password" aria-pressed="false">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6A2 2 0 0 0 13.4 13.4"></path><path d="M9.9 5.1A10 10 0 0 1 12 4.8c6 0 10 7.2 10 7.2a16 16 0 0 1-3 4"></path><path d="M6.2 6.2C3.5 8.1 2 12 2 12s4 7.2 10 7.2a10 10 0 0 0 3-.5"></path></svg>
             </button>
           </div>
         </div>
@@ -529,7 +613,7 @@
               <label class="btn btn-soft" style="cursor:pointer;">
                 <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 Upload Selfie
-                <input type="file" id="selfieFile" accept="image/*" capture="user" hidden />
+                <input type="file" id="selfieFile" accept="image/jpeg,image/jpg,image/png,image/heic,image/heif,image/*" hidden />
               </label>
             </div>
             <canvas id="camCanvas" hidden></canvas>
@@ -540,7 +624,7 @@
             <div class="preview" id="idPreview">
               <video id="idVideo" autoplay playsinline muted hidden></video>
               <img id="idImg" alt="ID preview" hidden />
-              <p class="ph" id="idPh">Upload a clear photo of your ID</p>
+              <p class="ph" id="idPh">Upload a clear landscape photo of your ID (max 10 MB)</p>
             </div>
             <div class="media-actions">
               <button type="button" class="btn btn-soft" id="startIdCam">
@@ -553,7 +637,7 @@
               <label class="btn btn-soft" style="cursor:pointer;">
                 <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 Upload ID
-                <input type="file" id="idFile" accept="image/*" capture="environment" hidden />
+                <input type="file" id="idFile" accept="image/*" hidden />
               </label>
               <button type="button" class="btn btn-soft" id="recaptureIdBtn" hidden>
                 Recapture
@@ -582,6 +666,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="maslog-db.js"></script>
+  <script src="registration-address.js"></script>
   <script>
     let stream = null;
       let idStream = null;
@@ -604,14 +689,33 @@
     const otpBox = document.getElementById("otpBox");
     const otpCode = document.getElementById("otpCode");
     const gmailBadge = document.getElementById("gmailBadge");
+    const passwordInput = document.getElementById("password");
+    const passwordRuleChecks = {
+      lowercase: (value) => /[a-z]/.test(value),
+      uppercase: (value) => /[A-Z]/.test(value),
+      number: (value) => /[0-9]/.test(value),
+      special: (value) => /[^A-Za-z0-9]/.test(value),
+      length: (value) => value.length >= 8,
+    };
+    function updatePasswordRules() {
+      const value = passwordInput.value;
+      Object.entries(passwordRuleChecks).forEach(([rule, check]) => {
+        document.querySelector(`[data-password-rule="${rule}"]`).classList.toggle("met", check(value));
+      });
+      passwordInput.setCustomValidity(Object.values(passwordRuleChecks).every((check) => check(value)) ? "" : "Password must meet all listed requirements.");
+    }
+    passwordInput.addEventListener("input", updatePasswordRules);
+    updatePasswordRules();
 
     document.querySelectorAll(".password-toggle").forEach((toggle) => {
       toggle.addEventListener("click", () => {
         const input = document.getElementById(toggle.dataset.passwordTarget);
-        const isVisible = input.type === "text";
-        input.type = isVisible ? "password" : "text";
-        toggle.setAttribute("aria-label", `${isVisible ? "Show" : "Hide"} ${toggle.dataset.passwordTarget === "password" ? "password" : "confirm password"}`);
-        toggle.setAttribute("aria-pressed", String(!isVisible));
+        const isVisible = input.type === "password";
+        input.type = isVisible ? "text" : "password";
+        toggle.setAttribute("aria-label", `${isVisible ? "Hide" : "Show"} ${toggle.dataset.passwordTarget === "password" ? "password" : "confirm password"}`);
+        toggle.setAttribute("aria-pressed", String(isVisible));
+        toggle.querySelectorAll("svg")[0].hidden = !isVisible;
+        toggle.querySelectorAll("svg")[1].hidden = isVisible;
       });
     });
 
@@ -719,11 +823,41 @@
         idStream = null;
       }
 
+    async function requestCamera(constraints) {
+      if (!window.isSecureContext) {
+        throw Object.assign(new Error("Secure connection required"), { name: "InsecureContextError" });
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw Object.assign(new Error("Camera API unavailable"), { name: "UnsupportedCameraError" });
+      }
+      try {
+        return await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (err) {
+        if (!["OverconstrainedError", "NotFoundError"].includes(err.name)) throw err;
+        return navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+    }
+
+    function reportCameraError(err, placeholder) {
+      const messages = {
+        InsecureContextError: "Live camera needs HTTPS or localhost. Open the secure website, then try again.",
+        UnsupportedCameraError: "This browser cannot open a live camera. Open this page in Chrome, Edge, or Safari, or upload a photo.",
+        NotAllowedError: "Camera access is blocked. Allow Camera in your browser's site settings, then tap Open Camera again. If using an embedded preview, open the page in a browser tab.",
+        SecurityError: "Camera access is blocked by browser settings. Open this page in a browser tab and allow Camera.",
+        NotFoundError: "No camera was found. Connect or enable a camera, or upload a photo.",
+        NotReadableError: "The camera could not start. Close other apps using it and check your device's camera permissions, then try again.",
+      };
+      const message = messages[err.name] || "The camera could not start. Try again or upload a photo.";
+      placeholder.textContent = message;
+      placeholder.hidden = false;
+      showToast(message);
+    }
+
     async function openCamera() {
       try {
         stopCamera();
           stopIdCamera();
-        const nextStream = await navigator.mediaDevices.getUserMedia({
+        const nextStream = await requestCamera({
           video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 960 } },
           audio: false,
         });
@@ -731,13 +865,17 @@
         selfieData = "";
         camVideo.srcObject = stream;
         camVideo.hidden = false;
+        await camVideo.play();
         selfieImg.removeAttribute("src");
         selfieImg.hidden = true;
         camPh.hidden = true;
         captureBtn.disabled = false;
         recaptureBtn.hidden = true;
       } catch (err) {
-        showToast("Camera access denied or unavailable");
+        stopCamera();
+        camVideo.hidden = true;
+        captureBtn.disabled = true;
+        reportCameraError(err, camPh);
       }
     }
 
@@ -747,6 +885,11 @@
 
     captureBtn.addEventListener("click", async () => {
       if (!camVideo.srcObject) return;
+      if (!camVideo.videoWidth || !camVideo.videoHeight) {
+        stopCamera();
+        showToast("Camera is still starting. Please tap Open Camera again.");
+        return;
+      }
       camCanvas.width = camVideo.videoWidth || 640;
       camCanvas.height = camVideo.videoHeight || 480;
       camCanvas.getContext("2d").drawImage(camVideo, 0, 0, camCanvas.width, camCanvas.height);
@@ -788,7 +931,7 @@
         try {
           stopCamera();
           stopIdCamera();
-          const nextStream = await navigator.mediaDevices.getUserMedia({
+          const nextStream = await requestCamera({
             video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
             audio: false,
           });
@@ -796,12 +939,16 @@
           idData = "";
           idVideo.srcObject = idStream;
           idVideo.hidden = false;
+          await idVideo.play();
           idImg.removeAttribute("src");
           idImg.hidden = true;
           idPh.hidden = true;
           captureIdBtn.disabled = false;
         } catch (err) {
-          showToast("Camera access denied or unavailable");
+          stopIdCamera();
+          idVideo.hidden = true;
+          captureIdBtn.disabled = true;
+          reportCameraError(err, idPh);
         }
       }
 
@@ -809,6 +956,10 @@
 
       captureIdBtn.addEventListener("click", async () => {
         if (!idVideo.srcObject) return;
+        if (!idVideo.videoWidth || !idVideo.videoHeight) {
+          showToast("Camera is still starting. Wait a moment, then tap Capture ID again.");
+          return;
+        }
         idCanvas.width = idVideo.videoWidth || 1280;
         idCanvas.height = idVideo.videoHeight || 720;
         idCanvas.getContext("2d").drawImage(idVideo, 0, 0, idCanvas.width, idCanvas.height);
@@ -823,13 +974,13 @@
       });
 
     // Valid ID
-    recaptureIdBtn.addEventListener("click", () => idFile.click());
+    recaptureIdBtn.addEventListener("click", openIdCamera);
 
     idFile.addEventListener("change", (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      if (file.size > 1.5 * 1024 * 1024) {
-        showToast("ID image too large (max 1.5MB)");
+      if (file.size > 10 * 1024 * 1024) {
+        showToast("ID image too large (max 10 MB)");
         idFile.value = "";
         return;
       }
@@ -838,6 +989,9 @@
         idData = await compressImageDataUrl(reader.result);
         idImg.src = idData;
         idImg.hidden = false;
+        idVideo.hidden = true;
+        captureIdBtn.disabled = true;
+        stopIdCamera();
         idPh.hidden = true;
         recaptureIdBtn.hidden = false;
         idFile.value = "";
@@ -868,6 +1022,7 @@
       const firstName = capitalizeName(document.getElementById("firstName").value.trim());
       const middleInitial = capitalizeName(document.getElementById("middleInitial").value.trim());
       const lastName = capitalizeName(document.getElementById("lastName").value.trim());
+      const suffix = document.getElementById("suffix").value.trim().replace(/\.$/, "");
       const phone = document.getElementById("phone").value.trim();
       const email = document.getElementById("email").value.trim().toLowerCase();
       const password = document.getElementById("password").value;
@@ -875,6 +1030,13 @@
       const idType = document.getElementById("idType").value;
       const privacyConsent = document.getElementById("privacyConsent");
       const submitBtn = document.getElementById("submitBtn");
+
+      updatePasswordRules();
+      if (!passwordInput.validity.valid) {
+        showToast("Password must meet all listed requirements");
+        passwordInput.focus();
+        return;
+      }
 
       if (!firstName || !lastName) {
         showToast("First name and last name are required");
@@ -923,10 +1085,13 @@
       submitBtn.disabled = true;
       submitBtn.textContent = "Submitting...";
       try {
+        const address = RegistrationAddress.getValue();
         await MaslogDB.signUpClient({
+          address,
           firstName,
           middleInitial,
           lastName,
+          suffix,
           phone,
           email,
           password,
@@ -951,5 +1116,6 @@
         stopIdCamera();
     });
   </script>
+  <script src="client-ui.js"></script>
 </body>
 </html>

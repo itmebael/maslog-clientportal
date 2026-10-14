@@ -625,6 +625,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="client-ui.css" />
 </head>
 <body>
   <div class="phone">
@@ -647,6 +648,11 @@
             <h2>Notifications</h2>
             <button type="button" id="markAllRead">Mark all read</button>
           </div>
+          <div class="notif-tools">
+            <label><input type="checkbox" id="selectAllNotifications" /> Select all</label>
+            <button type="button" id="deleteNotifications" disabled>Delete selected</button>
+          </div>
+          <p id="notificationStatus" class="notif-status" role="status"></p>
           <div class="notif-list" id="notifList"></div>
         </div>
       </div>
@@ -661,10 +667,6 @@
         <h2 id="featTitle">Maslog Cold Spring</h2>
         <p class="tagline" id="featTagline">Nature. Relaxation. Memories.</p>
         <p class="desc" id="featDesc">Your escape to nature's refreshing embrace.</p>
-        <a class="btn-explore" href="#">
-          Explore Now
-          <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-        </a>
       </article>
       <div class="dots" role="tablist" aria-label="Featured slides">
         <button type="button" class="active" data-i="0" aria-label="Slide 1"></button>
@@ -707,8 +709,17 @@
         <div class="action-icon">
           <svg viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
         </div>
-        <h3>Customer Service</h3>
+        <h3>Support</h3>
         <p>Get help and support</p>
+        <span class="action-go" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+      </a>
+
+      <a class="action-card" href="feedback.html">
+        <div class="action-icon">
+          <svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg>
+        </div>
+        <h3>Feedback</h3>
+        <p>Rate your visit</p>
         <span class="action-go" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
       </a>
     </section>
@@ -732,10 +743,7 @@
         />
       </svg>
     </div>
-    <a class="nav-item" href="partnership.html">
-      <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      Partnership
-    </a>
+    <a class="nav-item" href="my-bookings.html"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>Bookings</a>
     <a class="nav-home" href="user-dashboard.html" aria-current="page">
       <span class="fab" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21V12h6v9"/></svg>
@@ -770,10 +778,10 @@
       const nameEl = document.getElementById("clientName");
       try {
         const client = await MaslogDB.getCurrentClient();
-        const displayName = client?.fullName || session.fullName || "Client";
+        const displayName = MaslogDB.formatName(client?.fullName || session.fullName || "Client");
         nameEl.textContent = displayName + "!";
       } catch {
-        nameEl.textContent = (session.fullName || "Client") + "!";
+        nameEl.textContent = MaslogDB.formatName(session.fullName || "Client") + "!";
       }
     })();
 
@@ -812,6 +820,25 @@
     const notifList = document.getElementById("notifList");
     const notifBadge = document.getElementById("notifBadge");
     let notifications = [];
+    let loadingNotifications = false;
+    let notificationVersion = 0;
+    let notificationAction = false;
+    const selectedNotifications = new Set();
+    const selectAllNotifications = document.getElementById("selectAllNotifications");
+    const deleteNotifications = document.getElementById("deleteNotifications");
+    const notificationStatus = document.getElementById("notificationStatus");
+    function updateNotificationControls() {
+      const count = notifications.filter((n) => selectedNotifications.has(n.id)).length;
+      selectAllNotifications.checked = notifications.length > 0 && count === notifications.length;
+      selectAllNotifications.indeterminate = count > 0 && count < notifications.length;
+      selectAllNotifications.disabled = notificationAction || !notifications.length;
+      deleteNotifications.disabled = notificationAction || count === 0;
+      deleteNotifications.textContent = count ? `Delete selected (${count})` : "Delete selected";
+      document.getElementById("markAllRead").disabled = notificationAction || !notifications.some((n) => !n.read);
+    }
+    const escapeNotification = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[char]);
 
     const notifIcons = {
       booking: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
@@ -841,6 +868,7 @@
     }
 
     function renderNotifs() {
+      updateNotificationControls();
       if (!notifications.length) {
         notifList.innerHTML = '<p class="notif-empty">No notifications yet.</p>';
         return;
@@ -848,35 +876,50 @@
       notifList.innerHTML = notifications
         .sort((a, b) => b.time - a.time)
         .map((n) => `
-          <button type="button" class="notif-item${n.read ? "" : " unread"}" data-id="${n.id}" data-href="${n.href || ""}">
+          <div class="notif-row">
+          <input type="checkbox" class="notif-select" data-id="${escapeNotification(n.id)}" aria-label="Select ${escapeNotification(n.title)}" ${selectedNotifications.has(n.id) ? "checked" : ""} ${notificationAction ? "disabled" : ""} />
+          <button type="button" class="notif-item${n.read ? "" : " unread"}" data-id="${escapeNotification(n.id)}" data-href="${escapeNotification(n.href)}" ${notificationAction ? "disabled" : ""}>
             <span class="notif-icon"><svg viewBox="0 0 24 24">${notifIcons[n.type] || notifIcons.info}</svg></span>
             <span class="notif-body">
-              <strong>${n.title}</strong>
-              <p>${n.message}</p>
+              <strong>${escapeNotification(n.title)}</strong>
+              <p>${escapeNotification(n.message)}</p>
               <time>${timeAgo(n.time)}</time>
             </span>
-          </button>`)
+          </button></div>`)
         .join("");
 
+      notifList.querySelectorAll(".notif-select").forEach((checkbox) => {
+        checkbox.addEventListener("change", () => {
+          if (checkbox.checked) selectedNotifications.add(checkbox.dataset.id);
+          else selectedNotifications.delete(checkbox.dataset.id);
+          updateNotificationControls();
+        });
+      });
       notifList.querySelectorAll(".notif-item").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const id = btn.dataset.id;
           const item = notifications.find((n) => n.id === id);
-          if (item) item.read = true;
-          updateBadge();
-          renderNotifs();
-          await MaslogDB.markNotificationsRead(session.userId, [id]);
-          if (btn.dataset.href) location.href = btn.dataset.href;
+          await runNotificationAction(async () => {
+            await MaslogDB.markNotificationsRead(session.userId, [id]);
+            if (item) item.read = true;
+            if (btn.dataset.href) location.href = btn.dataset.href;
+          });
         });
       });
     }
 
     async function loadNotifications() {
+      if (loadingNotifications || notificationAction || document.hidden) return;
+      const version = notificationVersion;
+      loadingNotifications = true;
       try {
-        notifications = await MaslogDB.listNotifications(session.userId);
+        const rows = await MaslogDB.listNotifications(session.userId);
+        if (version !== notificationVersion) return;
+        notifications = rows;
+        for (const id of selectedNotifications) if (!rows.some((n) => n.id === id)) selectedNotifications.delete(id);
       } catch {
-        notifications = [];
-      }
+        // Keep the last successful result while the next refresh retries.
+      } finally { loadingNotifications = false; }
       updateBadge();
       renderNotifs();
     }
@@ -886,7 +929,7 @@
       notifBackdrop.classList.toggle("open", open);
       bellBtn.classList.toggle("active", open);
       bellBtn.setAttribute("aria-expanded", open);
-      if (open) renderNotifs();
+      if (open) { renderNotifs(); loadNotifications(); }
     }
 
     bellBtn.addEventListener("click", (e) => {
@@ -900,11 +943,34 @@
 
     notifBackdrop.addEventListener("click", () => setNotifOpen(false));
 
-    document.getElementById("markAllRead").addEventListener("click", async () => {
-      notifications.forEach((n) => { n.read = true; });
-      updateBadge();
+    async function runNotificationAction(action) {
+      if (notificationAction) return;
+      notificationAction = true;
+      notificationVersion++;
+      notificationStatus.textContent = "";
       renderNotifs();
-      await MaslogDB.markNotificationsRead(session.userId);
+      try { await action(); }
+      catch (error) { notificationStatus.textContent = error.message || "Could not update notifications. Please retry."; }
+      finally { notificationAction = false; updateBadge(); renderNotifs(); }
+    }
+    selectAllNotifications.addEventListener("change", () => {
+      selectedNotifications.clear();
+      if (selectAllNotifications.checked) notifications.forEach((n) => selectedNotifications.add(n.id));
+      renderNotifs();
+    });
+    deleteNotifications.addEventListener("click", () => runNotificationAction(async () => {
+      const ids = [...selectedNotifications];
+      await MaslogDB.deleteNotifications(session.userId, ids);
+      notifications = notifications.filter((n) => !selectedNotifications.has(n.id));
+      selectedNotifications.clear();
+      notificationStatus.textContent = "Notifications deleted.";
+    }));
+    document.getElementById("markAllRead").addEventListener("click", () => {
+      runNotificationAction(async () => {
+        await MaslogDB.markNotificationsRead(session.userId, notifications.map((n) => n.id));
+        notifications.forEach((n) => { n.read = true; });
+        notificationStatus.textContent = "All notifications marked as read.";
+      });
     });
 
     document.addEventListener("keydown", (e) => {
@@ -912,6 +978,9 @@
     });
 
     loadNotifications();
+    setInterval(loadNotifications, 15000);
+    window.addEventListener("focus", loadNotifications);
+    document.addEventListener("visibilitychange", loadNotifications);
   </script>
   <script src="booking-notifications.js" defer></script>
 </body>

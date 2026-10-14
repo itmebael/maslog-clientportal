@@ -5,8 +5,6 @@
 -- Keep the installation body in sync with supabase-availability.sql.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS btree_gist;
-ALTER TABLE bookings ADD COLUMN IF NOT EXISTS partnership_id BIGINT REFERENCES partnership_fees(id);
-ALTER TABLE bookings ADD COLUMN IF NOT EXISTS partner_start_hour INTEGER CHECK (partner_start_hour BETWEEN 0 AND 23);
 DO $$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='walk_in_transactions' AND column_name='service_date') THEN
   ALTER TABLE walk_in_transactions ADD COLUMN service_date DATE NOT NULL DEFAULT ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date);
@@ -14,12 +12,8 @@ DO $$ BEGIN
  END IF;
 END $$;
 ALTER TABLE walk_in_items ADD COLUMN IF NOT EXISTS property_id BIGINT REFERENCES staff_properties(id);
-ALTER TABLE walk_in_items ADD COLUMN IF NOT EXISTS partnership_id BIGINT REFERENCES partnership_fees(id);
-ALTER TABLE walk_in_items ADD COLUMN IF NOT EXISTS start_hour INTEGER;
-ALTER TABLE walk_in_items ADD COLUMN IF NOT EXISTS duration_hours INTEGER;
 
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS property_released BOOLEAN NOT NULL DEFAULT FALSE;
-ALTER TABLE bookings ADD COLUMN IF NOT EXISTS partnership_released BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE walk_in_items ADD COLUMN IF NOT EXISTS rental_released BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE TABLE IF NOT EXISTS resource_reservations (
@@ -45,24 +39,11 @@ BEGIN
    INSERT INTO resource_reservations(resource_key,service_date,hours,booking_id)
    VALUES ('property:' || NEW.property_id, NEW.booking_date, int4range(0,24,'[)'), NEW.id);
   END IF;
-  -- Legacy rows without a partnership ID conservatively hold all partnerships.
-  IF NEW.include_partner AND NOT NEW.partnership_released AND NEW.partnership_id IS NULL THEN
-   INSERT INTO resource_reservations(resource_key,service_date,hours,booking_id)
-   SELECT 'partnership:' || id, NEW.booking_date, int4range(0,24,'[)'), NEW.id FROM partnership_fees;
-  END IF;
-  IF NEW.include_partner AND NOT NEW.partnership_released AND NEW.partnership_id IS NOT NULL THEN
-   IF NEW.partner_rate_type = 'hour' AND (NEW.partner_start_hour IS NULL OR NEW.partner_hours IS NULL OR NEW.partner_hours < 1 OR NEW.partner_start_hour + NEW.partner_hours > 24) THEN
-    RAISE EXCEPTION 'Select valid partnership start time and duration';
-   END IF;
-   INSERT INTO resource_reservations(resource_key,service_date,hours,booking_id)
-   VALUES ('partnership:' || NEW.partnership_id, NEW.booking_date,
-     CASE WHEN NEW.partner_rate_type = 'day' THEN int4range(0,24,'[)') ELSE int4range(NEW.partner_start_hour,NEW.partner_start_hour+NEW.partner_hours,'[)') END, NEW.id);
-  END IF;
  END IF;
  RETURN NEW;
 END $$;
 DROP TRIGGER IF EXISTS booking_availability ON bookings;
-CREATE TRIGGER booking_availability AFTER INSERT OR UPDATE OF property_id,booking_date,booking_status,include_partner,partnership_id,partner_rate_type,partner_start_hour,partner_hours,property_released,partnership_released ON bookings FOR EACH ROW EXECUTE FUNCTION sync_booking_availability();
+CREATE TRIGGER booking_availability AFTER INSERT OR UPDATE OF property_id,booking_date,booking_status,property_released ON bookings FOR EACH ROW EXECUTE FUNCTION sync_booking_availability();
 
 CREATE OR REPLACE FUNCTION sync_walk_in_item_availability() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -74,13 +55,6 @@ BEGIN
   IF NEW.property_id IS NOT NULL THEN
    INSERT INTO resource_reservations(resource_key,service_date,hours,walk_in_item_id)
    VALUES ('property:' || NEW.property_id,trx.service_date,int4range(0,24,'[)'),NEW.id);
-  END IF;
-  IF NEW.partnership_id IS NOT NULL THEN
-   IF NEW.start_hour IS NULL OR NEW.duration_hours IS NULL OR NEW.duration_hours < 1 OR NEW.start_hour < 0 OR NEW.start_hour + NEW.duration_hours > 24 THEN
-    RAISE EXCEPTION 'Select valid partnership start time and duration';
-   END IF;
-   INSERT INTO resource_reservations(resource_key,service_date,hours,walk_in_item_id)
-   VALUES ('partnership:' || NEW.partnership_id,trx.service_date,int4range(NEW.start_hour,NEW.start_hour+NEW.duration_hours,'[)'),NEW.id);
   END IF;
  END IF;
  RETURN NEW;
@@ -114,13 +88,6 @@ FROM staff_properties p WHERE i.property_id IS NULL AND i.item_type = 'cottage'
    AND t.status='completed' AND t.service_date >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date)
  AND i.item_name = p.name || ' Rental'
  AND (SELECT count(*) FROM staff_properties x WHERE x.name=p.name)=1;
--- Old hourly sales lack a start time: hold the whole day until staff corrects them.
-UPDATE walk_in_items i SET partnership_id=p.id,start_hour=0,duration_hours=24
-FROM partnership_fees p WHERE i.partnership_id IS NULL
- AND EXISTS (SELECT 1 FROM walk_in_transactions t WHERE t.id=i.transaction_id
-   AND t.status='completed' AND t.service_date >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date)
- AND i.item_name IN (p.name || ' - Hourly',p.name || ' - Daily')
- AND (SELECT count(*) FROM partnership_fees x WHERE x.name=p.name)=1;
 UPDATE bookings SET property_id = property_id WHERE booking_status IN ('pending','confirmed','completed') AND booking_date >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date;
 -- Rebuild existing walk-in reservations too, including rows that already had IDs.
 UPDATE walk_in_items i SET transaction_id = i.transaction_id
@@ -137,10 +104,10 @@ BEGIN
  (payload->>'subtotal')::numeric,(payload->>'tax')::numeric,(payload->>'discount')::numeric,(payload->>'total')::numeric,'completed',(payload->>'serviceDate')::date)
  RETURNING * INTO trx;
  FOR item IN SELECT * FROM jsonb_array_elements(payload->'items') LOOP
-  INSERT INTO walk_in_items(transaction_id,item_type,item_name,qty,unit_price,line_total,property_id,partnership_id,start_hour,duration_hours)
+  INSERT INTO walk_in_items(transaction_id,item_type,item_name,qty,unit_price,line_total,property_id)
   VALUES(trx.id,CASE WHEN item->>'type'='fee' THEN 'entrance'::walk_in_item_type WHEN item->>'type' IN ('property','cottage') THEN 'cottage'::walk_in_item_type ELSE 'other'::walk_in_item_type END,
   item->>'name',(item->>'qty')::integer,(item->>'price')::numeric,(item->>'qty')::integer*(item->>'price')::numeric,
-  (item->>'propertyId')::bigint,(item->>'partnershipId')::bigint,(item->>'startHour')::integer,(item->>'durationHours')::integer);
+  (item->>'propertyId')::bigint);
  END LOOP;
  INSERT INTO receipts(receipt_no,source_type,walk_in_id,guest_name,amount_paid,payment_method,qr_payload)
  VALUES(trx.trx_code,'walk_in',trx.id,trx.guest_name,trx.total_amount,trx.payment_method,payload->>'qrPayload');
@@ -153,10 +120,6 @@ SELECT id,booking_code,booking_date,property_name FROM bookings
 WHERE property_id IS NULL AND NULLIF(btrim(property_name),'') IS NOT NULL
  AND NOT property_released AND booking_status IN ('pending','confirmed','completed')
  AND booking_date >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date;
--- Review these legacy rows: partnership identity/time was not stored by the old app.
-SELECT id,booking_code,booking_date,partner_rate_type,partner_hours FROM bookings
-WHERE include_partner AND partnership_id IS NULL AND booking_status IN ('pending','confirmed','completed')
- AND booking_date >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date;
 SELECT i.id,i.item_name,t.service_date FROM walk_in_items i JOIN walk_in_transactions t ON t.id=i.transaction_id
 WHERE t.status='completed' AND t.service_date >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date
- AND ((i.item_type='cottage' AND i.property_id IS NULL) OR (i.item_type='other' AND i.partnership_id IS NULL));
+ AND i.item_type='cottage' AND i.property_id IS NULL;

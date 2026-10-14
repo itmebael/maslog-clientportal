@@ -67,18 +67,22 @@
     .prop-card strong { font-size: 0.9rem; color: var(--green-deep); display: block; }
     .prop-card small { font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.15rem; }
     .prop-card .price { font-weight: 700; color: var(--green-mid); font-size: 0.88rem; }
-    .prop-card.unavail { background: var(--red-soft); border-color: #ffcdd2; opacity: 0.85; cursor: not-allowed; }
-    .prop-card.unavail strong, .prop-card.unavail .price { color: var(--red); }
-    .prop-card.booked { background: var(--red-soft); border-color: #ffcdd2; opacity: 0.85; cursor: not-allowed; }
-    .prop-card.booked strong, .prop-card.booked .price { color: var(--red); }
-    .prop-card.selected { border-color: #ffcdd2; background: var(--red-soft); cursor: not-allowed; }
-    .prop-card.selected strong, .prop-card.selected .price { color: var(--red); }
+    .prop-card.unavail { background: #fff7f7; border-color: #ef9a9a; cursor: not-allowed; }
+    .prop-card.unavail strong, .prop-card.unavail .price { color: #c75f5f; }
+    .prop-card.booked { background: #fff7f7; border-color: #ef9a9a; cursor: not-allowed; }
+    .prop-card.booked strong, .prop-card.booked .price { color: #c75f5f; }
+    .prop-card.selected { border-color: #087443; background: #edf8f0; box-shadow: 0 0 0 3px #edf8f0, 0 0 0 5px #087443; }
+    .prop-card.selected strong, .prop-card.selected .price { color: var(--green-deep); }
     .prop-card:disabled { cursor: not-allowed; }
     .type-tag { font-size: 0.65rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em; color: var(--green-bright); }
     .property-modal { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 1rem; background: rgba(13,59,46,0.42); }
     .property-modal.open { display: flex; }
     .property-modal-card { width: min(380px, 100%); overflow: hidden; background: var(--white); border-radius: 20px; box-shadow: 0 24px 60px rgba(13,59,46,0.28); }
+    .property-modal-gallery { position: relative; overflow: hidden; touch-action: pan-y; }
     .property-modal-card img { display: block; width: 100%; height: 190px; object-fit: cover; background: var(--green-mint); }
+    .property-modal-dots { position: absolute; right: 0; bottom: 10px; left: 0; display: flex; justify-content: center; gap: 6px; }
+    .property-modal-dot { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,0.65); box-shadow: 0 1px 3px rgba(0,0,0,0.28); }
+    .property-modal-dot.active { background: var(--white); transform: scale(1.25); }
     .property-modal-content { padding: 1.1rem; }
     .property-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
     .property-modal-head h3 { color: var(--green-deep); font-size: 1.15rem; }
@@ -86,34 +90,29 @@
     .property-modal-description { margin: 0.7rem 0; color: var(--text-muted); font-size: 0.85rem; line-height: 1.45; }
     .property-modal-price { color: var(--green-mid); font-size: 1rem; font-weight: 700; }
     .property-modal-actions { display: flex; gap: 0.6rem; margin-top: 1rem; }
-    .partnership-modal-card { width: min(380px, 100%); overflow: hidden; background: var(--white); border-radius: 20px; box-shadow: 0 24px 60px rgba(13,59,46,0.28); }
-    .partnership-modal-card img { display: block; width: 100%; height: 190px; object-fit: cover; background: var(--green-mint); }
     .counter-row { display: flex; align-items: center; justify-content: space-between; padding: 0.65rem 0; border-bottom: 1px solid #edf2ee; }
     .counter-row:last-child { border-bottom: none; }
     .counter-row span { font-size: 0.88rem; }
     .counter-row small { display: block; font-size: 0.72rem; color: var(--text-muted); margin-top: 0.1rem; }
     .counter { display: flex; align-items: center; gap: 0.5rem; }
     .counter button { width: 32px; height: 32px; border-radius: 50%; background: var(--green-mint); color: var(--green-deep); font-size: 1.1rem; font-weight: 600; }
-    .counter em { font-style: normal; min-width: 24px; text-align: center; font-weight: 600; }
+    .counter input { width: 48px; height: 32px; padding: 0 0.2rem; border: 1px solid #d8e5dc; border-radius: 8px; background: #fafcfa; color: var(--green-deep); font: inherit; font-weight: 600; text-align: center; }
+    .counter input:focus { outline: none; border-color: var(--green-mid); box-shadow: 0 0 0 3px rgba(64,145,108,0.12); }
     .guest-details { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid #edf2ee; }
     .guest-details h3 { color: var(--green-deep); font-size: 0.9rem; margin-bottom: 0.65rem; }
-    .guest-detail-row { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.55rem; }
-    .guest-detail-row label { min-width: 78px; color: var(--text-muted); font-size: 0.76rem; font-weight: 600; }
-    .guest-detail-row input[type="text"] { flex: 1; min-width: 0; border: 1px solid #d8e5dc; border-radius: 10px; padding: 0.55rem 0.7rem; font: inherit; font-size: 0.82rem; background: #fafcfa; }
-    .guest-detail-row input[type="text"]:focus { outline: none; border-color: var(--green-mid); box-shadow: 0 0 0 3px rgba(64,145,108,0.12); }
-    .guest-id-upload { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--green-deep); background: var(--green-mint); border: 1px solid #b8d9c2; border-radius: 10px; padding: 0.5rem 0.65rem; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
-    .guest-id-upload input { display: none; }
-    .guest-id-status { color: var(--text-muted); font-size: 0.72rem; }
+    .guest-detail-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 0.55rem; margin-bottom: 1rem; }
+    .guest-id-camera { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+    .guest-id-camera video { grid-column: 1 / -1; display: block; width: 100%; max-width: 480px; border-radius: 10px; }
+    .guest-detail-row > label:not(.guest-id-upload) { grid-column: 1 / -1; color: var(--text-muted); font-size: 0.76rem; font-weight: 600; }
+    .guest-id-upload { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; width: 100%; min-width: 0; min-height: 44px; color: var(--green-deep); background: var(--green-mint); border: 1px solid #b8d9c2; border-radius: 10px; padding: 0.6rem; font-family: inherit; font-size: 0.78rem; line-height: 1.25; font-weight: 600; text-align: center; cursor: pointer; }
+    .guest-id-upload:hover { background: #c8e6c9; }
+    .guest-id-upload:focus-visible, .guest-id-upload:focus-within { outline: 2px solid var(--green-mid); outline-offset: 2px; }
+    .guest-id-upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .guest-detail-row [hidden] { display: none !important; }
+    .guest-id-preview { grid-column: 1 / -1; margin: .25rem 0 .75rem; }
+    .guest-id-preview img { display: block; width: 100%; max-width: 480px; max-height: 60vh; object-fit: contain; border: 1px solid #b8d9c2; border-radius: 10px; background: #f0f5f1; }
+    .guest-id-status { grid-column: 1 / -1; color: var(--text-muted); font-size: 0.72rem; }
     .guest-detail-hint { color: var(--text-muted); font-size: 0.74rem; line-height: 1.4; margin-bottom: 0.65rem; }
-    .partner-card { display: flex; gap: 0.85rem; align-items: flex-start; cursor: pointer; }
-    .partner-card img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }
-    .partner-card.selected { padding: 0.65rem; margin: -0.65rem; border: 2px solid #ffcdd2; border-radius: 14px; background: var(--red-soft); }
-    .partner-card.selected strong { color: var(--red) !important; }
-    .partner-toggle { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
-    .toggle { width: 48px; height: 28px; border-radius: 999px; background: #cfd8d2; position: relative; transition: 0.2s; }
-    .toggle.on { background: var(--green-mid); }
-    .toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
-    .toggle.on::after { left: 23px; }
     .summary-line { display: flex; justify-content: space-between; font-size: 0.85rem; padding: 0.4rem 0; border-bottom: 1px dashed #e8eee9; }
     .summary-line.total { border-bottom: none; font-weight: 700; font-size: 1rem; color: var(--green-deep); padding-top: 0.5rem; }
     .pay-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; margin-bottom: 0.85rem; }
@@ -122,6 +121,11 @@
     .qr-box { text-align: center; padding: 1rem; background: #fafcfa; border-radius: 14px; border: 1px dashed #c5d5cc; }
     .qr-box img { width: 180px; height: 180px; object-fit: contain; border-radius: 10px; background: #fff; }
     .qr-box p { margin-top: 0.5rem; font-size: 0.78rem; color: var(--text-muted); }
+    .qr-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; margin-top: 0.85rem; }
+    .qr-actions .btn { display: flex; align-items: center; justify-content: center; width: 100%; padding: 0.75rem 0.5rem; font-family: inherit; font-size: 0.8rem; line-height: 1.4; }
+    .qr-actions [hidden] { display: none !important; }
+    .qr-actions .btn:hover { background: var(--green-mint); }
+    .qr-actions .btn:focus-visible { outline: 2px solid var(--green-mid); outline-offset: 3px; }
     .receipt-box { margin-top: 0.85rem; padding: 0.85rem; border: 1px dashed #b8d9c2; border-radius: 14px; background: #fafcfa; }
     .receipt-box h3 { color: var(--green-deep); font-size: 0.88rem; margin-bottom: 0.3rem; }
     .receipt-box p { color: var(--text-muted); font-size: 0.76rem; line-height: 1.4; margin-bottom: 0.65rem; }
@@ -132,7 +136,9 @@
     .agreement { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.78rem; color: var(--text-muted); line-height: 1.45; margin: 0.85rem 0; }
     .agreement input { margin-top: 0.2rem; accent-color: var(--green-mid); }
     .btn-row { position: sticky; bottom: 0.75rem; z-index: 10; display: flex; gap: 0.65rem; margin-top: 0.5rem; padding: 0.45rem 0; background: linear-gradient(180deg, rgba(246,248,246,0), var(--bg) 45%); }
-    .btn { flex: 1; padding: 0.8rem 1rem; border-radius: 999px; font-weight: 600; font-size: 0.9rem; text-align: center; }
+    .btn { flex: 1; min-width: 0; min-height: 46px; padding: 0.8rem 1rem; border: 1px solid transparent; border-radius: 999px; font-weight: 600; font-size: 0.9rem; text-align: center; }
+    #cancelDraft { margin-top: 0.5rem; padding: 0.45rem 0; }
+    #cancelDraft .btn { display: block; width: 100%; }
     .btn-ghost { background: var(--white); border: 1px solid #d5e3da; color: var(--green-deep); }
     .btn-primary { background: linear-gradient(165deg, #247a58, var(--green-deep)); color: #fff; box-shadow: 0 8px 20px rgba(13,59,46,0.22); }
     .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -145,6 +151,7 @@
     @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     @media (min-width: 431px) { body { padding: 1rem 0; background: #e8eee9; } .phone { border-radius: 28px; box-shadow: 0 20px 50px rgba(13,59,46,0.12); background: var(--bg); } }
   </style>
+  <link rel="stylesheet" href="client-ui.css" />
 </head>
 <body>
   <div class="phone">
@@ -201,41 +208,12 @@
       </div>
       <div class="btn-row">
         <button type="button" class="btn btn-ghost" data-back>Back</button>
-        <button type="button" class="btn btn-primary" id="nextEntrance">Continue</button>
+        <button type="button" class="btn btn-primary" id="nextEntrance">View Summary</button>
       </div>
     </section>
 
-    <!-- Step 4: Partnership -->
-    <section class="panel" id="panel-partner" data-step="3">
-      <div class="card">
-        <h2>Partnership <span style="font-weight:400;color:var(--text-muted);font-size:0.82rem;">(Optional)</span></h2>
-        <div class="partner-card" id="partnerInfo" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="partnershipModal"></div>
-        <div class="partner-toggle" style="margin-top:1rem;">
-          <span style="font-size:0.88rem;font-weight:600;">Add partnership to booking</span>
-          <button type="button" class="toggle" id="partnerToggle" aria-label="Toggle partnership"></button>
-        </div>
-        <div id="partnerOptions" hidden>
-          <div class="field" style="margin-top:0.75rem;">
-            <label>Rate Type</label>
-            <select id="partnerRate">
-              <option value="hour">Per Hour</option>
-              <option value="day">Per Day</option>
-            </select>
-          </div>
-          <div class="field" id="partnerHoursField">
-            <label>Number of Hours</label>
-            <input id="partnerHours" type="number" min="1" max="12" value="1" />
-          </div>
-        </div>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-ghost" data-back>Back</button>
-        <button type="button" class="btn btn-primary" id="nextPartner">View Summary</button>
-      </div>
-    </section>
-
-    <!-- Step 5: Summary -->
-    <section class="panel" id="panel-summary" data-step="4">
+    <!-- Step 4: Summary -->
+    <section class="panel" id="panel-summary" data-step="3">
       <div class="card">
         <h2>Booking Summary</h2>
         <div id="summaryLines"></div>
@@ -246,15 +224,19 @@
       </div>
     </section>
 
-    <!-- Step 6: Payment -->
-    <section class="panel" id="panel-payment" data-step="5">
+    <!-- Step 5: Payment -->
+    <section class="panel" id="panel-payment" data-step="4">
       <div class="card">
         <h2>Payment</h2>
         <p style="font-size:0.85rem;font-weight:700;color:var(--green-deep);margin-bottom:0.75rem;" id="payTotal"></p>
         <div id="gcashPanel">
           <div class="qr-box">
-            <img id="gcashQr" src="" alt="GCash QR Code" />
+            <h3>Pay with GCash</h3><p>Scan the QR image or send payment to the account below, then upload your receipt.</p><img id="gcashQr" alt="GCash payment QR code" hidden /><p id="gcashQrStatus" role="status"></p><button type="button" class="btn btn-ghost" id="retryGcash" hidden>Reload GCash Details</button>
             <p id="gcashInfo"></p>
+            <div class="qr-actions">
+              <button type="button" class="btn btn-ghost" id="saveGcashQr" hidden>Save QR Code</button>
+              <a class="btn btn-ghost" id="openGcashQr" target="_blank" rel="noopener" hidden>Open QR image</a>
+            </div>
           </div>
         </div>
         <div class="receipt-box">
@@ -281,7 +263,7 @@
     </section>
 
     <!-- Success -->
-    <section class="panel" id="panel-success" data-step="6">
+    <section class="panel" id="panel-success" data-step="5">
       <div class="card success">
         <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
         <h2>Booking Submitted!</h2>
@@ -292,10 +274,14 @@
         </div>
       </div>
     </section>
+    <p id="cancelDraft"><a class="btn btn-ghost" href="user-dashboard.html">Cancel booking</a></p>
   </div>
   <div class="property-modal" id="propertyModal" role="dialog" aria-modal="true" aria-labelledby="propertyModalTitle" aria-hidden="true">
     <article class="property-modal-card">
-      <img id="propertyModalImage" src="backg.png" alt="Selected property" />
+      <div class="property-modal-gallery" id="propertyModalGallery">
+        <img id="propertyModalImage" src="backg.png" alt="Selected property" />
+        <div class="property-modal-dots" id="propertyModalDots" aria-label="Property photos"></div>
+      </div>
       <div class="property-modal-content">
         <div class="property-modal-head">
           <div>
@@ -308,49 +294,25 @@
         <p class="property-modal-price" id="propertyModalPrice"></p>
         <div class="property-modal-actions">
           <button type="button" class="btn btn-ghost" id="propertyModalCancel">Cancel</button>
-          <button type="button" class="btn btn-primary" id="propertyModalSelect">Select Property</button>
+          <button type="button" class="btn btn-primary" id="propertyModalSelect">Select</button>
         </div>
       </div>
     </article>
   </div>
-  <div class="property-modal" id="partnershipModal" role="dialog" aria-modal="true" aria-labelledby="partnershipModalTitle" aria-hidden="true">
-    <article class="partnership-modal-card">
-      <img id="partnershipModalImage" src="logo.png" alt="Partnership logo" />
-      <div class="property-modal-content">
-        <div class="property-modal-head">
-          <div>
-            <span class="type-tag">Partnership</span>
-            <h3 id="partnershipModalTitle"></h3>
-          </div>
-          <button type="button" class="property-modal-close" id="partnershipModalClose" aria-label="Close partnership details">&times;</button>
-        </div>
-        <p class="property-modal-description" id="partnershipModalDescription"></p>
-        <p class="property-modal-price" id="partnershipModalPrice"></p>
-        <div class="property-modal-actions">
-          <button type="button" class="btn btn-ghost" id="partnershipModalCancel">Close</button>
-          <button type="button" class="btn btn-primary" id="partnershipModalSelect">Add Partnership</button>
-        </div>
-      </div>
-    </article>
-  </div>
-  <div class="toast" id="toast" role="status"></div>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="maslog-db.js"></script>
   <script src="user-app.js"></script>
   <script>
-    const STEP_LABELS = ["Date", "Property", "Entrance", "Partner", "Summary", "Payment"];
+    const STEP_LABELS = ["Date", "Property", "Entrance", "Summary", "Payment"];
     let step = 0;
     let calYear, calMonth;
     const booking = {
       date: "",
       propertyId: "",
+      propertyIds: [],
       entrance: { adult: 1, child: 0, senior: 0 },
-      guestDetails: { adult: [{ name: "" }], child: [], senior: [] },
-      partner: false,
-      partnerRate: "hour",
-      partnerHours: 1,
+      guestDetails: { adult: [], child: [], senior: [] },
       payment: "cash",
       receiptData: "",
     };
@@ -360,9 +322,15 @@
     let settings = null;
     let bookedPropertyIds = [];
     let resourceAvailability = [];
+
     let availabilityReady = false;
     let receiptStream = null;
+    let guestIdStream = null;
+    let guestIdCameraRequest = 0;
     let previewProperty = null;
+    let previewImages = [];
+    let previewImageIndex = 0;
+    let previewTouchStartX = 0;
     let refreshPropertyCards = () => {};
     const toast = document.getElementById("toast");
     const propertyModal = document.getElementById("propertyModal");
@@ -371,6 +339,8 @@
     const propertyModalTitle = document.getElementById("propertyModalTitle");
     const propertyModalDescription = document.getElementById("propertyModalDescription");
     const propertyModalPrice = document.getElementById("propertyModalPrice");
+    const propertyModalGallery = document.getElementById("propertyModalGallery");
+    const propertyModalDots = document.getElementById("propertyModalDots");
 
     function showToast(msg) {
       toast.textContent = msg;
@@ -381,25 +351,60 @@
 
     function closePropertyPreview() {
       previewProperty = null;
+      previewImages = [];
+      previewImageIndex = 0;
+      propertyModalDots.replaceChildren();
       propertyModal.classList.remove("open");
       propertyModal.setAttribute("aria-hidden", "true");
+    }
+
+    function showPreviewImage(index) {
+      if (!previewImages.length) return;
+      previewImageIndex = (index + previewImages.length) % previewImages.length;
+      propertyModalImage.src = previewImages[previewImageIndex];
+      propertyModalImage.alt = `${previewProperty?.name || "Property"} photo ${previewImageIndex + 1} of ${previewImages.length}`;
+      [...propertyModalDots.children].forEach((dot, dotIndex) => dot.classList.toggle("active", dotIndex === previewImageIndex));
+    }
+
+    function renderPreviewDots() {
+      propertyModalDots.replaceChildren(...previewImages.map((_, imageIndex) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "property-modal-dot";
+        dot.setAttribute("aria-label", `Show photo ${imageIndex + 1}`);
+        dot.addEventListener("click", () => showPreviewImage(imageIndex));
+        return dot;
+      }));
     }
 
     function openPropertyPreview(propertyId) {
       previewProperty = rentalProperties().find((property) => String(property.id) === String(propertyId));
       if (!previewProperty) return;
       if (isPropertyBlocked(previewProperty)) { showToast("This property is not available on your selected date."); return; }
-      propertyModalImage.src = (previewProperty.pictures || []).find(Boolean) || "backg.png";
+      previewImages = (previewProperty.pictures || []).filter(Boolean);
+      if (!previewImages.length) previewImages = ["backg.png"];
+      previewImageIndex = 0;
+      renderPreviewDots();
+      showPreviewImage(0);
       propertyModalType.textContent = previewProperty.type || "Property";
       propertyModalTitle.textContent = previewProperty.name || "Selected property";
       propertyModalDescription.textContent = previewProperty.description || "No description available.";
       propertyModalPrice.textContent = MaslogUser.formatMoney(previewProperty.price);
+      document.getElementById("propertyModalSelect").textContent = booking.propertyIds.includes(String(previewProperty.id)) ? "Remove selection" : "Select";
       propertyModal.classList.add("open");
       propertyModal.setAttribute("aria-hidden", "false");
     }
 
     document.getElementById("propertyModalClose").addEventListener("click", closePropertyPreview);
     document.getElementById("propertyModalCancel").addEventListener("click", closePropertyPreview);
+    propertyModalGallery.addEventListener("touchstart", (event) => {
+      previewTouchStartX = event.changedTouches[0].screenX;
+    }, { passive: true });
+    propertyModalGallery.addEventListener("touchend", (event) => {
+      const distance = event.changedTouches[0].screenX - previewTouchStartX;
+      if (Math.abs(distance) < 40 || previewImages.length < 2) return;
+      showPreviewImage(previewImageIndex + (distance < 0 ? 1 : -1));
+    }, { passive: true });
     propertyModal.addEventListener("click", (event) => {
       if (event.target === propertyModal) closePropertyPreview();
     });
@@ -413,7 +418,9 @@
         showToast("This property is not available on your selected date.");
         return;
       }
-      booking.propertyId = String(previewProperty.id);
+      const id = String(previewProperty.id);
+      booking.propertyIds = booking.propertyIds.includes(id) ? booking.propertyIds.filter((value) => value !== id) : [...booking.propertyIds, id];
+      booking.propertyId = booking.propertyIds[0] || "";
       document.getElementById("nextProps").disabled = false;
       closePropertyPreview();
       refreshPropertyCards();
@@ -447,6 +454,7 @@
         const rows = await MaslogDB.listResourceAvailability(day);
         if (request !== availabilityRequest || day !== booking.date) return;
         resourceAvailability = rows;
+
         bookedPropertyIds = resourceAvailability.filter((row) => row.key.startsWith("property:")).map((row) => row.key.slice(9));
         availabilityReady = true;
       } catch (err) {
@@ -462,15 +470,13 @@
         return;
       }
 
-      user = await MaslogDB.getCurrentClient();
-      fees = await MaslogDB.loadFees();
+      // Start independent requests together; only date settings block the calendar.
+      // allSettled also handles failures while we await the settings request.
+      const bookingData = Promise.allSettled([
+        MaslogDB.getCurrentClient(),
+        MaslogDB.loadFees(),
+      ]);
       settings = await MaslogDB.loadSettings();
-
-      if (!user) {
-        showToast("Client profile not found");
-        document.getElementById("nextDate").disabled = true;
-        return;
-      }
 
     function renderStepBar() {
       document.getElementById("stepBar").innerHTML = STEP_LABELS.map((_, i) =>
@@ -479,21 +485,23 @@
     }
 
     function goStep(n) {
+      stopGuestIdCamera();
       step = n;
+      document.getElementById("cancelDraft").hidden = step === 5;
       document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", +p.dataset.step === step));
       renderStepBar();
-      if (step === 3) renderPartner();
-      if (step === 4) renderSummary();
-      if (step === 5) renderPayment();
+      if (step === 3) renderSummary();
+      if (step === 4) renderPayment();
     }
 
     // Step 1 — Date
-    const verified = MaslogUser.isUserVerified(user);
+    let bookingReady = false;
+    renderStepBar();
     initCalendar();
 
     // Calendar
     function initCalendar() {
-      const now = new Date();
+      const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Manila" }));
       calYear = now.getFullYear();
       calMonth = now.getMonth();
       renderCalendar();
@@ -507,7 +515,7 @@
       const first = new Date(calYear, calMonth, 1);
       const startDow = first.getDay();
       const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-      const today = new Date(); today.setHours(0,0,0,0);
+      const today = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Manila" })); today.setHours(0,0,0,0);
       let html = ["Su","Mo","Tu","We","Th","Fr","Sa"].map((d) => `<div class="dow">${d}</div>`).join("");
       for (let i = 0; i < startDow; i++) html += '<div class="cal-day empty"></div>';
       for (let d = 1; d <= daysInMonth; d++) {
@@ -527,13 +535,13 @@
         btn.addEventListener("click", () => {
           if (booking.date !== btn.dataset.date) {
             booking.propertyId = "";
+            booking.propertyIds = [];
             document.getElementById("nextProps").disabled = true;
           }
           booking.date = btn.dataset.date;
           window.dispatchEvent(new CustomEvent("maslog:visitor-date", { detail: booking.date }));
           availabilityReady = false;
-          booking.partner = false;
-          document.getElementById("nextDate").disabled = false;
+          document.getElementById("nextDate").disabled = !bookingReady;
           renderCalendar();
         });
       });
@@ -547,6 +555,15 @@
       calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; }
       renderCalendar();
     });
+    const [clientResult, feesResult] = await bookingData;
+    if (clientResult.status === "rejected") throw clientResult.reason;
+    if (feesResult.status === "rejected") throw feesResult.reason;
+    user = clientResult.value;
+    fees = feesResult.value;
+    if (!user) throw new Error("Client profile not found");
+    const verified = MaslogUser.isUserVerified(user);
+    bookingReady = true;
+    document.getElementById("nextDate").disabled = !booking.date;
     document.getElementById("nextDate").addEventListener("click", async () => {
       try { await MaslogDB.assertVisitorCapacity(booking.date, 1); }
       catch (error) { showToast(error.message); return; }
@@ -563,8 +580,8 @@
     function renderProps() {
       const wrap = document.getElementById("propCards");
       const rentals = rentalProperties();
-      const selectedProperty = rentals.find((p) => String(p.id) === String(booking.propertyId));
-      document.getElementById("nextProps").disabled = !selectedProperty || isPropertyBlocked(selectedProperty);
+      const selectedProperties = rentals.filter((p) => booking.propertyIds.includes(String(p.id)));
+      document.getElementById("nextProps").disabled = !selectedProperties.length || selectedProperties.some(isPropertyBlocked);
       if (!rentals.length) {
         wrap.innerHTML = '<p style="font-size:0.85rem;color:var(--text-muted);line-height:1.4;">No rental properties are available from staff properties yet.</p>';
         document.getElementById("nextProps").disabled = true;
@@ -574,15 +591,15 @@
         const booked = isPropertyBooked(p.id);
         const unavail = !availabilityReady || p.available === false || MaslogUser.isPropertyUnavailable(p.id, fees, settings);
         const thumb = (p.pictures || []).find(Boolean) || "backg.png";
-        const sel = String(booking.propertyId) === String(p.id) ? " selected" : "";
-        const blocked = unavail || booked || !!sel;
+        const sel = booking.propertyIds.includes(String(p.id)) ? " selected" : "";
+        const blocked = unavail || booked;
         const status = booked
-          ? "<small style='color:var(--red);font-weight:700;'>Not available — already booked for this date</small>"
+          ? "<small style='color:#c75f5f;font-weight:700;'>Not available — already booked for this date</small>"
           : unavail
-            ? "<small style='color:var(--red);font-weight:700;'>Not available</small>"
+            ? "<small style='color:#c75f5f;font-weight:700;'>Not available</small>"
             : sel
-              ? "<small style='color:var(--red);font-weight:700;'>Selected</small>"
-              : "";
+              ? "<small style='color:var(--green-deep);font-weight:700;'>Selected - select again to remove</small>"
+              : "<small style='color:#176534;font-weight:700;'>Available</small>";
         return `<button type="button" class="prop-card${booked ? " booked" : ""}${unavail ? " unavail" : ""}${sel}" data-id="${p.id}" ${blocked ? "disabled" : ""}>
           <img src="${thumb}" alt="" />
           <div><span class="type-tag">${p.type}</span><strong>${p.name}</strong><small>${p.description || ""}</small>${status}</div>
@@ -615,59 +632,135 @@
     ];
 
     function syncGuestDetails() {
-      ["adult", "child", "senior"].forEach((key) => {
+      ["senior"].forEach((key) => {
         const count = booking.entrance[key];
         const current = booking.guestDetails[key] || [];
-        booking.guestDetails[key] = Array.from({ length: count }, (_, index) => current[index] || (key === "adult" ? { name: "" } : { idData: "" }));
+        booking.guestDetails[key] = Array.from({ length: count }, (_, index) => current[index] || { idData: "" });
+      });
+    }
+
+    function stopGuestIdCamera() {
+      guestIdCameraRequest++;
+      guestIdStream?.getTracks().forEach((track) => track.stop());
+      guestIdStream = null;
+      document.querySelectorAll(".guest-id-camera").forEach((panel) => {
+        panel.hidden = true;
+        panel.querySelector("video").srcObject = null;
       });
     }
 
     function renderGuestDetails() {
+      stopGuestIdCamera();
       syncGuestDetails();
       const wrap = document.getElementById("guestDetails");
       const sections = [];
-      if (booking.entrance.adult > 1) {
-        sections.push(`<h3>Adult guest names</h3><p class="guest-detail-hint">Enter the full name of each adult guest.</p>`);
-        booking.guestDetails.adult.forEach((guest, index) => {
-          sections.push(`<div class="guest-detail-row"><label for="adultGuest${index}">Adult ${index + 1}</label><input id="adultGuest${index}" class="adult-guest-name" data-index="${index}" type="text" placeholder="Full name" /></div>`);
-        });
-      }
-      if (booking.entrance.child || booking.entrance.senior) {
-        sections.push(`<h3>Discount ID uploads</h3><p class="guest-detail-hint">Upload a valid ID for every child and senior/PWD guest to apply the discount.</p>`);
-        ["child", "senior"].forEach((key) => {
+      if (booking.entrance.senior) {
+        sections.push(`<h3>Discount ID uploads</h3><p class="guest-detail-hint">Upload or capture a valid ID for every senior/PWD guest to apply the discount.</p>`);
+        ["senior"].forEach((key) => {
           booking.guestDetails[key].forEach((guest, index) => {
-            const label = key === "child" ? "Child" : "Senior/PWD";
+            const label = "Senior/PWD";
             const uploaded = guest.idData ? "ID uploaded" : "Required";
-            sections.push(`<div class="guest-detail-row"><label>${label} ${index + 1}</label><label class="guest-id-upload"><span>Upload ID</span><input class="guest-id-input" data-type="${key}" data-index="${index}" type="file" accept="image/*" capture="environment" /></label><span class="guest-id-status" data-status-type="${key}" data-status-index="${index}">${uploaded}</span></div>`);
+            sections.push(`<div class="guest-detail-row"><label>${label} ${index + 1}</label><label class="guest-id-upload"><span>Upload ID</span><input class="guest-id-input" data-type="${key}" data-index="${index}" type="file" accept="image/*" /></label><button type="button" class="guest-id-upload guest-id-open" aria-label="Capture ID for ${label} ${index + 1}">Capture ID</button><input class="guest-id-input guest-id-native" data-type="${key}" data-index="${index}" type="file" accept="image/*" capture="environment" hidden /><span class="guest-id-status" data-status-type="${key}" data-status-index="${index}" aria-live="polite">${uploaded}</span><button type="button" class="guest-id-upload guest-id-view" aria-expanded="false" aria-controls="guestIdPreview${key}${index}" ${guest.idData ? "" : "hidden"}>View ID</button><div class="guest-id-preview" id="guestIdPreview${key}${index}" hidden><img alt="ID photo for ${label} ${index + 1}" /></div><div class="guest-id-camera" hidden><video autoplay playsinline muted aria-label="ID camera preview"></video><button type="button" class="guest-id-upload guest-id-take">Take Photo</button> <button type="button" class="guest-id-upload guest-id-cancel">Cancel</button></div></div>`);
           });
         });
       }
       wrap.innerHTML = sections.join("");
-      wrap.querySelectorAll(".adult-guest-name").forEach((input) => {
-        input.value = booking.guestDetails.adult[Number(input.dataset.index)]?.name || "";
-        input.addEventListener("input", () => {
-          booking.guestDetails.adult[Number(input.dataset.index)].name = input.value.trim();
-        });
-      });
+      wrap.hidden = sections.length === 0;
       wrap.querySelectorAll(".guest-id-input").forEach((input) => {
         input.addEventListener("change", (event) => {
           const file = event.target.files?.[0];
           if (!file) return;
+          if (!file.type.startsWith("image/")) {
+            showToast("Choose an image of the ID");
+            input.value = "";
+            return;
+          }
           if (file.size > 1.5 * 1024 * 1024) {
             showToast("Discount ID image too large (max 1.5MB)");
             input.value = "";
             return;
           }
           const reader = new FileReader();
+          reader.onerror = () => showToast("Could not read the ID image. Please try again.");
           reader.onload = () => {
             const type = input.dataset.type;
             const index = Number(input.dataset.index);
+            stopGuestIdCamera();
             booking.guestDetails[type][index].idData = reader.result;
             const status = wrap.querySelector(`[data-status-type="${type}"][data-status-index="${index}"]`);
             if (status) status.textContent = "ID uploaded";
+            const row = input.closest(".guest-detail-row");
+            row.querySelector(".guest-id-preview img").src = reader.result;
+            row.querySelector(".guest-id-view").hidden = false;
             input.value = "";
           };
           reader.readAsDataURL(file);
+        });
+      });
+      wrap.querySelectorAll(".guest-id-open").forEach((button) => {
+        const row = button.closest(".guest-detail-row");
+        const input = row.querySelector(".guest-id-native");
+        const panel = row.querySelector(".guest-id-camera");
+        const video = panel.querySelector("video");
+        const viewButton = row.querySelector(".guest-id-view");
+        const preview = row.querySelector(".guest-id-preview");
+        const savedId = booking.guestDetails[input.dataset.type][Number(input.dataset.index)].idData;
+        if (savedId) row.querySelector(".guest-id-preview img").src = savedId;
+        viewButton.addEventListener("click", () => {
+          preview.hidden = !preview.hidden;
+          viewButton.textContent = preview.hidden ? "View ID" : "Hide ID";
+          viewButton.setAttribute("aria-expanded", String(!preview.hidden));
+        });
+        button.addEventListener("click", async () => {
+          stopGuestIdCamera();
+
+          const request = guestIdCameraRequest;
+          if (!navigator.mediaDevices?.getUserMedia) {
+
+            input.click();
+            return;
+          }
+          try {
+            panel.hidden = false;
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+            if (request !== guestIdCameraRequest || !panel.isConnected) {
+              stream.getTracks().forEach((track) => track.stop());
+              return;
+            }
+            guestIdStream = stream;
+            video.srcObject = stream;
+            await video.play();
+          } catch (error) {
+            if (request !== guestIdCameraRequest) return;
+            stopGuestIdCamera();
+
+            const message = error.name === "NotAllowedError" || error.name === "SecurityError"
+              ? "Camera access is blocked. Open your browser's site settings, set Camera to Allow, then reload. You can also try Upload ID."
+              : error.name === "NotFoundError"
+                ? "No camera was found. Connect a camera or upload an ID photo."
+                : error.name === "NotReadableError"
+                  ? "The camera is busy. Close other apps using it and try again, or choose Upload ID."
+                  : "Live camera could not start. Try Upload ID or upload an ID photo.";
+            row.querySelector(".guest-id-status").textContent = message;
+            showToast(message);
+          }
+        });
+        row.querySelector(".guest-id-cancel").addEventListener("click", stopGuestIdCamera);
+        row.querySelector(".guest-id-take").addEventListener("click", () => {
+          if (!video.videoWidth || !video.videoHeight) {
+            showToast("Camera is starting. Please try again in a moment.");
+            return;
+          }
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, 1200 / Math.max(video.videoWidth, video.videoHeight));
+          canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+          canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+          canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+          booking.guestDetails[input.dataset.type][Number(input.dataset.index)].idData = canvas.toDataURL("image/jpeg", 0.85);
+          row.querySelector(".guest-id-status").textContent = "ID captured";
+          row.querySelector(".guest-id-preview img").src = booking.guestDetails[input.dataset.type][Number(input.dataset.index)].idData;
+          viewButton.hidden = false;
+          stopGuestIdCamera();
         });
       });
     }
@@ -677,211 +770,127 @@
         <span>${t.label}<small>${MaslogUser.formatMoney(t.price)} each</small></span>
         <div class="counter" data-key="${t.key}">
           <button type="button" data-d="-1">−</button>
-          <em>${booking.entrance[t.key]}</em>
+          <input type="number" min="${t.key === "adult" ? 1 : 0}" max="99" value="${booking.entrance[t.key]}" aria-label="Number of ${t.label} guests" />
           <button type="button" data-d="1">+</button>
         </div>
       </div>`).join("");
     document.querySelectorAll(".counter").forEach((row) => {
       const key = row.dataset.key;
+      const input = row.querySelector("input");
+      const minimum = key === "adult" ? 1 : 0;
+      const updateCount = (value) => {
+        const parsed = Number.parseInt(value, 10);
+        booking.entrance[key] = Math.min(99, Math.max(minimum, Number.isFinite(parsed) ? parsed : minimum));
+        input.value = booking.entrance[key];
+        renderGuestDetails();
+      };
       row.querySelectorAll("button").forEach((b) => {
         b.addEventListener("click", () => {
           const d = +b.dataset.d;
-          booking.entrance[key] = Math.max(key === "adult" ? 1 : 0, booking.entrance[key] + d);
-          row.querySelector("em").textContent = booking.entrance[key];
-          renderGuestDetails();
+          updateCount(booking.entrance[key] + d);
         });
       });
+      input.addEventListener("change", () => updateCount(input.value));
     });
     renderGuestDetails();
-    document.getElementById("nextEntrance").addEventListener("click", () => {
-      const missingAdultName = booking.entrance.adult > 1 && booking.guestDetails.adult.some((guest) => !guest.name);
-      const missingDiscountId = ["child", "senior"].some((key) => booking.guestDetails[key].some((guest) => !guest.idData));
-      if (missingAdultName) {
-        showToast("Enter the name of every adult guest");
-        return;
-      }
+    document.getElementById("nextEntrance").addEventListener("click", async () => {
+      const missingDiscountId = booking.guestDetails.senior.some((guest) => !guest.idData);
       if (missingDiscountId) {
-        showToast("Upload an ID for every child and senior/PWD guest");
+        showToast("Upload an ID for every senior/PWD guest");
         return;
       }
-      renderPartner();
+      await refreshBookedProperties();
       goStep(3);
-    });
-
-    // Partnership
-    let partner = fees.partnerships[0] || { name: "No partnerships available", available: false, perHour: 0, perDay: 0 };
-    const partnerSelect = document.createElement("select");
-    partnerSelect.setAttribute("aria-label", "Choose partnership");
-    partnerSelect.replaceChildren(...fees.partnerships.map((p) => new Option(p.name + (p.available ? "" : " (Unavailable)"), p.id)));
-    document.getElementById("partnerInfo").before(partnerSelect);
-    partnerSelect.addEventListener("change", () => {
-      partner = fees.partnerships.find((p) => String(p.id) === partnerSelect.value);
-      booking.partner = false;
-      updatePartnerInfo();
-      renderPartner();
-    });
-    function updatePartnerInfo() {
-    document.getElementById("partnerInfo").innerHTML = `
-      <img src="${partner.logo || "logo.png"}" alt="Partnership logo" />
-      <div><strong style="color:var(--green-deep);">${partner.name}</strong>
-      <p style="font-size:0.78rem;color:var(--text-muted);margin-top:0.25rem;line-height:1.4;">${partner.description || ""}</p>
-      <p style="font-size:0.82rem;font-weight:600;color:var(--green-mid);margin-top:0.35rem;">${MaslogUser.formatMoney(partner.perHour)}/hr · ${MaslogUser.formatMoney(partner.perDay)}/day</p></div>`;
-
-    }
-    updatePartnerInfo();
-    const partnerInfo = document.getElementById("partnerInfo");
-    const partnershipModal = document.getElementById("partnershipModal");
-    const partnershipModalImage = document.getElementById("partnershipModalImage");
-    const partnershipModalTitle = document.getElementById("partnershipModalTitle");
-    const partnershipModalDescription = document.getElementById("partnershipModalDescription");
-    const partnershipModalPrice = document.getElementById("partnershipModalPrice");
-    const partnerImage = partnerInfo.querySelector("img");
-    partnerImage.addEventListener("error", () => {
-      if (partnerImage.src.endsWith("logo.png")) return;
-      partnerImage.src = "logo.png";
-    });
-
-    function closePartnershipPreview() {
-      partnershipModal.classList.remove("open");
-      partnershipModal.setAttribute("aria-hidden", "true");
-    }
-
-    function openPartnershipPreview() {
-      partnershipModalImage.src = partner.logo || "logo.png";
-      partnershipModalTitle.textContent = partner.name || "Partnership";
-      partnershipModalDescription.textContent = partner.description || "No description available.";
-      partnershipModalPrice.textContent = `${MaslogUser.formatMoney(partner.perHour)}/hr · ${MaslogUser.formatMoney(partner.perDay)}/day`;
-      partnershipModal.classList.add("open");
-      partnershipModal.setAttribute("aria-hidden", "false");
-    }
-
-    partnerInfo.addEventListener("click", openPartnershipPreview);
-    partnerInfo.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        openPartnershipPreview();
-      }
-    });
-    partnershipModalImage.addEventListener("error", () => {
-      if (partnershipModalImage.src.endsWith("logo.png")) return;
-      partnershipModalImage.src = "logo.png";
-    });
-    document.getElementById("partnershipModalClose").addEventListener("click", closePartnershipPreview);
-    document.getElementById("partnershipModalCancel").addEventListener("click", closePartnershipPreview);
-    document.getElementById("partnershipModalSelect").addEventListener("click", async () => {
-      await refreshBookedProperties();
-      renderPartner();
-      if (document.getElementById("partnershipModalSelect").disabled) {
-        showToast("This partnership is not available for the selected date and duration.");
-        return;
-      }
-      booking.partner = true;
-      renderPartner();
-      closePartnershipPreview();
-    });
-    partnershipModal.addEventListener("click", (event) => {
-      if (event.target === partnershipModal) closePartnershipPreview();
-    });
-
-    const startField = document.createElement("label");
-    startField.textContent = "Available start time (Philippine time) ";
-    const startSelect = document.createElement("select");
-    startSelect.setAttribute("aria-label", "Partnership start time");
-    startField.append(startSelect);
-    document.getElementById("partnerOptions").append(startField);
-    const slotMessage = document.createElement("p");
-    slotMessage.setAttribute("role", "status");
-    document.getElementById("partnerOptions").append(slotMessage);
-    startSelect.addEventListener("change", () => { booking.partnerStartHour = Number(startSelect.value); });
-    function renderPartner() {
-      const duration = booking.partnerRate === "day" ? 24 : Number(booking.partnerHours);
-      const hours = availabilityReady && partner.available ? MaslogDB.availableStartHours(resourceAvailability, "partnership:" + partner.id, duration) : [];
-      const previous = startSelect.value;
-      startSelect.replaceChildren(...hours.map((hour) => new Option(`${String(hour).padStart(2,"0")}:00 - ${String(hour + duration).padStart(2,"0")}:00`, String(hour))));
-      if (hours.includes(Number(previous))) startSelect.value = previous;
-      booking.partnerStartHour = startSelect.value === "" ? null : Number(startSelect.value);
-      startField.hidden = booking.partnerRate === "day";
-      slotMessage.textContent = !availabilityReady ? "Availability could not be checked." : hours.length ? (booking.partnerRate === "day" ? "Full day available." : "Choose from the available time slots above.") : "Unavailable for this date or duration. Choose another date, duration, or partnership.";
-      const unavailable = !hours.length;
-      partnerSelect.querySelectorAll("option").forEach((option) => {
-        const p = fees.partnerships.find((row) => String(row.id) === option.value);
-        const free = availabilityReady && p?.available && MaslogDB.availableStartHours(resourceAvailability, "partnership:" + p.id, duration).length > 0;
-        option.textContent = p.name + (free ? "" : " (Not available)");
-      });
-      document.getElementById("partnerToggle").disabled = unavailable && !booking.partner;
-      document.getElementById("partnershipModalSelect").disabled = unavailable;
-      slotMessage.hidden = false;
-      document.getElementById("partnerToggle").classList.toggle("on", booking.partner);
-      partnerInfo.classList.toggle("selected", booking.partner);
-      document.getElementById("partnerOptions").hidden = !booking.partner && !unavailable;
-    }
-    document.getElementById("partnerToggle").addEventListener("click", () => {
-      booking.partner = !booking.partner;
-      renderPartner();
-    });
-    document.getElementById("partnerRate").addEventListener("change", (e) => {
-      booking.partnerRate = e.target.value;
-      document.getElementById("partnerHoursField").hidden = e.target.value !== "hour";
-      renderPartner();
-    });
-    document.getElementById("partnerHours").addEventListener("input", (e) => {
-      booking.partnerHours = Math.max(1, +e.target.value || 1);
-      renderPartner();
-    });
-    function validatePartner() {
-      if (!booking.partner) return true;
-      return availabilityReady && partner.available && booking.partnerStartHour !== null && MaslogDB.isResourceFree(resourceAvailability, "partnership:" + partner.id, booking.partnerRate === "day" ? 0 : booking.partnerStartHour, booking.partnerRate === "day" ? 24 : Number(booking.partnerHours));
-    }
-    document.getElementById("nextPartner").addEventListener("click", async () => {
-      await refreshBookedProperties();
-      if (!validatePartner()) { renderPartner(); showToast("Choose an available partnership time."); return; }
-      goStep(4);
     });
 
     // Totals
     function calcTotal() {
       const prop = rentalProperties().find((p) => String(p.id) === String(booking.propertyId));
-      let total = prop ? prop.price : 0;
+      const props = rentalProperties().filter((p) => booking.propertyIds.includes(String(p.id)));
+      let total = props.reduce((sum, p) => sum + p.price, 0);
       entranceTypes.forEach((t) => { total += (booking.entrance[t.key] || 0) * t.price; });
-      if (booking.partner) {
-        total += booking.partnerRate === "day" ? partner.perDay : partner.perHour * booking.partnerHours;
-      }
-      return { total, prop };
+
+      return { total, prop, props };
     }
 
     function renderSummary() {
-      const { total, prop } = calcTotal();
+      const { total, prop, props } = calcTotal();
       const persons = booking.entrance.adult + booking.entrance.child + booking.entrance.senior;
       let lines = [
         ["Guest", user.fullName],
         ["Date", MaslogUser.formatDate(booking.date)],
-        ["Property", prop ? prop.name : "—"],
-        ["Entrance", `${persons} person(s)`],
+        ["Properties", props.map((p) => p.name).join(", ")],
+        ["Entrance", `${persons} ${persons === 1 ? "Guest" : "Guests"}`],
       ];
       entranceTypes.forEach((t) => {
         if (booking.entrance[t.key]) lines.push([`${t.label} × ${booking.entrance[t.key]}`, MaslogUser.formatMoney(booking.entrance[t.key] * t.price)]);
       });
-      if (prop) lines.push([`${prop.name} fee`, MaslogUser.formatMoney(prop.price)]);
-      if (booking.partner) {
-        const pl = booking.partnerRate === "day" ? `${partner.name} (day)` : `${partner.name} (${booking.partnerStartHour}:00, ${booking.partnerHours} hr)`;
-        const pa = booking.partnerRate === "day" ? partner.perDay : partner.perHour * booking.partnerHours;
-        lines.push([pl, MaslogUser.formatMoney(pa)]);
-      }
+      props.forEach((p) => lines.push([`${p.name} fee`, MaslogUser.formatMoney(p.price)]));
+      lines.push(["Booking time (Philippine time)", new Date().toLocaleTimeString("en-PH", { timeZone: "Asia/Manila" })]);
+
       document.getElementById("summaryLines").innerHTML = lines.map(([k,v]) =>
         `<div class="summary-line"><span>${k}</span><span>${v}</span></div>`
       ).join("") + `<div class="summary-line total"><span>Total</span><span>${MaslogUser.formatMoney(total)}</span></div>`;
     }
 
-    function renderPayment() {
+    let gcashLoadVersion = 0;
+    async function renderPayment() {
+      const version = ++gcashLoadVersion;
       const { total } = calcTotal();
       booking.payment = "gcash";
       document.getElementById("payTotal").textContent = "Amount due: " + MaslogUser.formatMoney(total);
       document.getElementById("agreeText").textContent = settings.agreement;
-      const qr = settings.gcashQr || "logo.png";
-      document.getElementById("gcashQr").src = qr;
-      document.getElementById("gcashInfo").textContent = `Send to ${settings.gcashName} · ${settings.gcashNumber}`;
+      const image = document.getElementById("gcashQr");
+      const info = document.getElementById("gcashInfo");
+      const status = document.getElementById("gcashQrStatus");
+      const retry = document.getElementById("retryGcash");
+      document.getElementById("saveGcashQr").hidden = true;
+      document.getElementById("openGcashQr").hidden = true;
+      image.hidden = true;
+      image.removeAttribute("src");
+      info.textContent = "";
+      retry.hidden = true;
+      status.textContent = "Loading GCash payment details...";
+      try {
+        const gcash = await MaslogDB.getGcashSettings();
+        if (version !== gcashLoadVersion) return;
+        info.textContent = [gcash.gcashName, gcash.gcashNumber].filter(Boolean).join(" - ");
+        const qr = String(gcash.gcashQr || "");
+        if (!/^(https?:\/\/|data:image\/(png|jpe?g|webp);base64,)/i.test(qr)) {
+          status.textContent = "No GCash QR image is available. Contact the resort to confirm payment details.";
+          retry.hidden = false;
+          return;
+        }
+        image.onload = () => {
+          if (version !== gcashLoadVersion) return;
+          image.hidden = false;
+          document.getElementById("saveGcashQr").hidden = false;
+          const link = document.getElementById("openGcashQr"); link.href = qr; link.hidden = false;
+          status.textContent = "";
+        };
+        image.onerror = () => {
+          if (version !== gcashLoadVersion) return;
+          image.hidden = true;
+          status.textContent = "The GCash QR image could not load. Reload the details or contact the resort.";
+          retry.hidden = false;
+        };
+        image.src = qr;
+      } catch (error) {
+        if (version !== gcashLoadVersion) return;
+        status.textContent = "GCash payment details could not load. Please retry before sending payment.";
+        retry.hidden = false;
+      }
     }
-
+    document.getElementById("saveGcashQr").addEventListener("click", async () => {
+      try {
+        const response = await fetch(document.getElementById("gcashQr").src);
+        if (!response.ok) throw new Error();
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement("a"); link.href = url; link.download = "Maslog-GCash-QR.png";
+        link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch { showToast("Open the QR image and save it using your browser."); }
+    });
+    document.getElementById("retryGcash").addEventListener("click", renderPayment);
     function compressImageDataUrl(dataUrl, maxSide = 1200, quality = 0.78) {
       return new Promise((resolve) => {
         const image = new Image();
@@ -944,19 +953,29 @@
 
     openReceiptCamera.addEventListener("click", async () => {
       try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera API unavailable");
         stopReceiptCamera();
         receiptStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
         receiptVideo.srcObject = receiptStream;
         receiptVideo.hidden = false;
+        await receiptVideo.play();
         captureReceipt.hidden = false;
         openReceiptCamera.hidden = true;
       } catch {
-        showToast("Camera access denied or unavailable");
+        stopReceiptCamera();
+        receiptFile.click();
+        showToast("Live camera unavailable. Use the camera option that opens next.");
       }
     });
 
     captureReceipt.addEventListener("click", () => {
       if (!receiptVideo.srcObject) return;
+      if (!receiptVideo.videoWidth || !receiptVideo.videoHeight) {
+        stopReceiptCamera();
+        receiptFile.click();
+        showToast("Camera is still starting. Use the camera option that opens next.");
+        return;
+      }
       receiptCanvas.width = receiptVideo.videoWidth || 1280;
       receiptCanvas.height = receiptVideo.videoHeight || 720;
       receiptCanvas.getContext("2d").drawImage(receiptVideo, 0, 0, receiptCanvas.width, receiptCanvas.height);
@@ -967,20 +986,20 @@
       updatePaymentButton();
     });
 
-    document.getElementById("nextSummary").addEventListener("click", () => goStep(5));
+    document.getElementById("nextSummary").addEventListener("click", () => goStep(4));
 
     document.getElementById("confirmPay").addEventListener("click", async () => {
       if (!booking.receiptData) {
         showToast("Upload or capture your GCash receipt first");
         return;
       }
-      const { total, prop } = calcTotal();
+      const { total, prop, props } = calcTotal();
       const btn = document.getElementById("confirmPay");
       btn.disabled = true;
       btn.textContent = "Submitting...";
       try {
         await refreshBookedProperties();
-        if (!prop || isPropertyBlocked(prop)) {
+        if (!props.length || props.some(isPropertyBlocked)) {
           showToast("Please choose an available property");
           renderProps();
           goStep(1);
@@ -988,7 +1007,6 @@
           btn.textContent = "Confirm Booking";
           return;
         }
-        if (!validatePartner()) { renderPartner(); goStep(3); throw new Error("Partnership time is no longer available."); }
         const row = await MaslogDB.saveBooking({
           status: "pending",
           fullName: user.fullName,
@@ -996,18 +1014,14 @@
           phone: user.phone,
           date: booking.date,
           propertyId: booking.propertyId,
-          propertyName: prop?.name || "",
+          propertyIds: booking.propertyIds,
+          propertyName: props.map((p) => p.name).join(", "),
           entrance: { ...booking.entrance },
           guestDetails: {
-            adult: booking.entrance.adult > 1 ? booking.guestDetails.adult.map((guest) => ({ name: guest.name })) : [],
-            child: booking.guestDetails.child.map((guest) => ({ idData: guest.idData })),
+            adult: [],
+            child: [],
             senior: booking.guestDetails.senior.map((guest) => ({ idData: guest.idData })),
           },
-          partnershipId: partner.id,
-          partnerStartHour: booking.partnerStartHour,
-          partner: booking.partner,
-          partnerRate: booking.partnerRate,
-          partnerHours: booking.partnerHours,
           payment: booking.payment,
           receiptData: booking.receiptData,
           total,
@@ -1016,7 +1030,7 @@
         const id = row?.booking_code || row?.bookingCode || row?.id || "Booking";
         document.getElementById("successMsg").textContent =
           `Booking ${id} submitted (${booking.payment === "gcash" ? "GCash" : "Cash"}). Pending staff approval.`;
-        goStep(6);
+        goStep(5);
       } catch (err) {
         showToast(err.message || "Failed to submit booking");
         btn.disabled = false;
@@ -1028,19 +1042,25 @@
       if (!booking.date) return;
       await refreshBookedProperties();
       if (step === 1) renderProps();
-      if (step === 3) renderPartner();
     }
     window.addEventListener("focus", updateVisibleAvailability);
     setInterval(() => {
-      if (!document.hidden && step < 6) updateVisibleAvailability();
+      if (!document.hidden && step < 5) updateVisibleAvailability();
     }, 10000);
 
     document.querySelectorAll("[data-back]").forEach((btn) => {
       btn.addEventListener("click", () => goStep(step - 1));
     });
+    document.getElementById("backBtn").addEventListener("click", (event) => {
+      if (step > 0 && step < 5) {
+        event.preventDefault();
+        goStep(step - 1);
+      }
+    });
 
     renderStepBar();
     window.addEventListener("beforeunload", stopReceiptCamera);
+    window.addEventListener("pagehide", stopGuestIdCamera);
     })().catch((err) => {
       showToast(err.message || "Failed to load booking form");
       document.getElementById("nextDate").disabled = true;

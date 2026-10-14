@@ -25,9 +25,6 @@ DO $$ BEGIN
   CREATE TYPE otp_purpose AS ENUM ('signup','login_reset','booking');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
-DO $$ BEGIN
-  CREATE TYPE partner_rate_type AS ENUM ('hour','day');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
   CREATE TYPE payment_method AS ENUM ('cash','gcash');
@@ -42,7 +39,7 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
-  CREATE TYPE line_item_type AS ENUM ('entrance','property','partnership','other');
+  CREATE TYPE line_item_type AS ENUM ('entrance','property','other');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
@@ -305,7 +302,7 @@ SELECT
 WHERE NOT EXISTS (SELECT 1 FROM system_settings LIMIT 1);
 
 -- -----------------------------------------------------------------------------
--- 5. STAFF FEES EDIT — Properties, partnership, GCash QR
+-- 5. STAFF FEES EDIT — Properties, GCash QR
 -- -----------------------------------------------------------------------------
 
 CREATE TABLE IF NOT EXISTS property_types (
@@ -355,23 +352,6 @@ CREATE TABLE IF NOT EXISTS staff_property_photos (
 );
 
 ALTER TABLE staff_property_photos ALTER COLUMN photo_path TYPE TEXT;
-
-CREATE TABLE IF NOT EXISTS partnership_fees (
-  id           SMALLSERIAL PRIMARY KEY,
-  name         VARCHAR(150) NOT NULL DEFAULT 'Vendor Stall Partnership',
-  fee_per_hour NUMERIC(10,2) NOT NULL DEFAULT 0,
-  fee_per_day  NUMERIC(10,2) NOT NULL DEFAULT 0,
-  description  TEXT NULL,
-  logo_path    VARCHAR(500) NULL,
-  is_available BOOLEAN NOT NULL DEFAULT TRUE,
-  updated_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-INSERT INTO partnership_fees (name, fee_per_hour, fee_per_day, description)
-SELECT
-  'Vendor Stall Partnership', 150.00, 1200.00,
-  'Open stall space near the spring entrance. Includes 1 table and access to power outlet.'
-WHERE NOT EXISTS (SELECT 1 FROM partnership_fees LIMIT 1);
 
 CREATE TABLE IF NOT EXISTS gcash_settings (
   id             SMALLSERIAL PRIMARY KEY,
@@ -434,9 +414,6 @@ CREATE TABLE IF NOT EXISTS bookings (
   adults             INTEGER NOT NULL DEFAULT 1,
   children           INTEGER NOT NULL DEFAULT 0,
   seniors            INTEGER NOT NULL DEFAULT 0,
-  include_partner    BOOLEAN NOT NULL DEFAULT FALSE,
-  partner_rate_type  partner_rate_type NULL,
-  partner_hours      INTEGER NULL,
   payment_method     payment_method NOT NULL DEFAULT 'cash',
   payment_status     payment_status NOT NULL DEFAULT 'pending',
   receipt_path       TEXT NULL,

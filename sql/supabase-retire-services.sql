@@ -1,0 +1,86 @@
+-- Run once on an existing installation after the availability/release migrations.
+-- Replace retired service logic while preserving property availability and all
+-- historical bookings, receipt line items, amounts, catalog tables and columns.
+BEGIN;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS property_ids BIGINT[];
+CREATE OR REPLACE FUNCTION validate_client_resources() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public AS $$
+BEGIN
+ IF NEW.booking_status NOT IN ('pending','confirmed') THEN RETURN NEW; END IF;
+ IF TG_OP = 'UPDATE' THEN
+  IF NEW.property_ids IS NOT DISTINCT FROM OLD.property_ids AND NEW.property_id IS NOT DISTINCT FROM OLD.property_id
+   AND NEW.booking_date IS NOT DISTINCT FROM OLD.booking_date
+  THEN RETURN NEW; END IF;
+ END IF;
+ IF cardinality(NEW.property_ids)>0 THEN
+  IF EXISTS(SELECT 1 FROM unnest(NEW.property_ids) selected(id) LEFT JOIN staff_properties p ON p.id=selected.id WHERE p.id IS NULL OR NOT p.is_available) THEN
+   RAISE EXCEPTION 'A selected cottage is unavailable';
+  END IF;
+  NEW.property_id := NEW.property_ids[1];
+ END IF;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS validate_client_resources ON bookings;
+CREATE TRIGGER validate_client_resources BEFORE INSERT OR UPDATE ON bookings FOR EACH ROW EXECUTE FUNCTION validate_client_resources();
+CREATE OR REPLACE FUNCTION sync_booking_availability() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+ DELETE FROM resource_reservations WHERE booking_id = NEW.id;
+ IF NEW.booking_status IN ('pending','confirmed','completed') THEN
+  IF NEW.property_id IS NOT NULL AND NOT NEW.property_released THEN
+   INSERT INTO resource_reservations(resource_key,service_date,hours,booking_id)
+   SELECT 'property:' || id, NEW.booking_date, int4range(0,24,'[)'), NEW.id
+   FROM (SELECT DISTINCT unnest(CASE WHEN cardinality(NEW.property_ids)>0 THEN NEW.property_ids ELSE ARRAY[NEW.property_id] END) AS id) selected;
+  END IF;
+ END IF;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS booking_availability ON bookings;
+CREATE TRIGGER booking_availability AFTER INSERT OR UPDATE OF property_ids,property_id,booking_date,booking_status,property_released ON bookings FOR EACH ROW EXECUTE FUNCTION sync_booking_availability();
+
+CREATE OR REPLACE FUNCTION sync_walk_in_item_availability() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE trx walk_in_transactions;
+BEGIN
+ DELETE FROM resource_reservations WHERE walk_in_item_id = NEW.id;
+ SELECT * INTO trx FROM walk_in_transactions WHERE id = NEW.transaction_id;
+ IF trx.status = 'completed' AND NOT NEW.rental_released THEN
+  IF NEW.property_id IS NOT NULL THEN
+   INSERT INTO resource_reservations(resource_key,service_date,hours,walk_in_item_id)
+   VALUES ('property:' || NEW.property_id,trx.service_date,int4range(0,24,'[)'),NEW.id);
+  END IF;
+ END IF;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS walk_in_item_availability ON walk_in_items;
+CREATE TRIGGER walk_in_item_availability AFTER INSERT OR UPDATE ON walk_in_items FOR EACH ROW EXECUTE FUNCTION sync_walk_in_item_availability();
+CREATE OR REPLACE FUNCTION sync_walk_in_availability() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+ UPDATE walk_in_items SET transaction_id = transaction_id WHERE transaction_id = NEW.id;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS walk_in_availability ON walk_in_transactions;
+CREATE TRIGGER walk_in_availability AFTER UPDATE OF status,service_date ON walk_in_transactions FOR EACH ROW EXECUTE FUNCTION sync_walk_in_availability();
+
+CREATE OR REPLACE FUNCTION create_reserved_walk_in(payload JSONB) RETURNS JSONB
+LANGUAGE plpgsql SET search_path = public AS $$
+DECLARE trx walk_in_transactions; item JSONB;
+BEGIN
+ INSERT INTO walk_in_transactions(trx_code,cashier_user_id,guest_name,payment_method,subtotal,tax_amount,discount_amount,total_amount,status,service_date)
+ VALUES(payload->>'code',(payload->>'cashierId')::bigint,payload->>'guestName',(payload->>'paymentMethod')::payment_method,
+ (payload->>'subtotal')::numeric,(payload->>'tax')::numeric,(payload->>'discount')::numeric,(payload->>'total')::numeric,'completed',(payload->>'serviceDate')::date)
+ RETURNING * INTO trx;
+ FOR item IN SELECT * FROM jsonb_array_elements(payload->'items') LOOP
+  INSERT INTO walk_in_items(transaction_id,item_type,item_name,qty,unit_price,line_total,property_id)
+  VALUES(trx.id,CASE WHEN item->>'type'='fee' THEN 'entrance'::walk_in_item_type WHEN item->>'type' IN ('property','cottage') THEN 'cottage'::walk_in_item_type ELSE 'other'::walk_in_item_type END,
+  item->>'name',(item->>'qty')::integer,(item->>'price')::numeric,(item->>'qty')::integer*(item->>'price')::numeric,
+  (item->>'propertyId')::bigint);
+ END LOOP;
+ INSERT INTO receipts(receipt_no,source_type,walk_in_id,guest_name,amount_paid,payment_method,qr_payload)
+ VALUES(trx.trx_code,'walk_in',trx.id,trx.guest_name,trx.total_amount,trx.payment_method,payload->>'qrPayload');
+ RETURN jsonb_build_object('id',trx.id,'trx_code',trx.trx_code);
+END $$;
+GRANT EXECUTE ON FUNCTION create_reserved_walk_in(JSONB) TO anon, authenticated;
+DROP FUNCTION IF EXISTS public.create_partnership_addon(BIGINT,BIGINT,BIGINT,TEXT,INTEGER,INTEGER,NUMERIC);
+COMMIT;

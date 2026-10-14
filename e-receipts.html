@@ -170,6 +170,19 @@
       color: #146c43;
     }
 
+    .booking-photo-placeholder {
+      width: 92px;
+      height: 68px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: #edf2ee;
+      color: #52675b;
+      font-size: .7rem;
+      text-align: center;
+    }
+
     .booking-body h2 {
       font-size: 1.02rem;
       font-weight: 700;
@@ -359,6 +372,7 @@
       .page-bar { border-radius: 28px 28px 0 0; }
     }
   </style>
+  <link rel="stylesheet" href="client-ui.css" />
 </head>
 <body>
   <div class="phone">
@@ -402,10 +416,7 @@
         />
       </svg>
     </div>
-    <a class="nav-item" href="partnership.html">
-      <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      Partnership
-    </a>
+    <a class="nav-item" href="my-bookings.html"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>Bookings</a>
     <a class="nav-home" href="user-dashboard.html">
       <span class="fab" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21V12h6v9"/></svg>
@@ -422,6 +433,8 @@
   <script src="maslog-db.js"></script>
   <script>
     (async function loadClientReceiptsFromDatabase() {
+      const scannedReceipt = new URLSearchParams(location.hash.slice(1)).get("receipt");
+      if (scannedReceipt) sessionStorage.setItem("maslog_scanned_receipt", scannedReceipt);
       const session = MaslogConfig.getSession();
       if (!session || session.role !== "client") {
         location.href = "index.html";
@@ -432,7 +445,14 @@
       const empty = document.getElementById("emptyState");
       list.innerHTML = "";
 
-      const bookings = (await MaslogDB.listClientBookings(session.userId)).filter((b) => b.status === "confirmed");
+      const requestedReceipt = scannedReceipt || sessionStorage.getItem("maslog_scanned_receipt");
+      const bookings = (await MaslogDB.listClientBookings(session.userId)).filter((b) =>
+        b.status === "confirmed" && (!requestedReceipt || String(b.id) === requestedReceipt)
+      );
+      sessionStorage.removeItem("maslog_scanned_receipt");
+      if (requestedReceipt && !bookings.length) {
+        empty.textContent = "This receipt is unavailable for your account. Sign in to the account that made the booking.";
+      }
       bookings.forEach((b) => {
         const guests = Number(b.entrance?.adult || 0) + Number(b.entrance?.child || 0) + Number(b.entrance?.senior || 0);
         const dateLabel = MaslogDB.formatDate(b.date);
@@ -440,13 +460,14 @@
         const service = encodeURIComponent(b.propertyName || "Maslog Cold Spring Resort");
         const method = encodeURIComponent(String(b.payment || "cash").toLowerCase() === "gcash" ? "GCash" : "Cash");
         const approvedBy = encodeURIComponent(b.approvedBy || "Admin / Staff");
-        const href = `e-receipt.html?date=${encodeURIComponent(dateLabel)}&time=09:00%20AM&guests=${guests}&amount=${encodeURIComponent(amount)}&method=${method}&trx=${encodeURIComponent(b.id)}&paid=${encodeURIComponent(dateLabel)}&id=${encodeURIComponent(b.id)}&service=${service}&approvedBy=${approvedBy}`;
+        const bookingTime = new Date(b.createdAt).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" });
+        const href = `e-receipt.html?date=${encodeURIComponent(dateLabel)}&time=${encodeURIComponent(bookingTime)}&guests=${guests}&amount=${encodeURIComponent(amount)}&method=${method}&trx=${encodeURIComponent(b.id)}&paid=${encodeURIComponent(dateLabel + " · " + bookingTime)}&id=${encodeURIComponent(b.id)}&service=${service}&approvedBy=${approvedBy}`;
         const card = document.createElement("a");
         card.className = "booking-card";
         card.href = href;
         card.innerHTML = `
           <div class="booking-top">
-            <img class="booking-thumb" src="backg.png" alt="Maslog Cold Spring" />
+            <span class="booking-photo-placeholder">Loading photo...</span>
             <span class="status">Approved</span>
           </div>
           <div class="booking-body">
@@ -454,7 +475,7 @@
             <div class="booking-meta">
               <p class="meta-row">
                 <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
-                ${dateLabel} · 09:00 AM
+                ${dateLabel} · ${bookingTime} (Philippine time)
               </p>
               <p class="meta-row">
                 <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
@@ -476,6 +497,40 @@
       });
 
       empty.classList.toggle("show", bookings.length === 0);
+
+      // Fetch the actual booked property photos without blocking receipt links.
+      if (bookings.length) {
+        MaslogDB.loadBookingPropertyPhotos(bookings.flatMap((b) => b.propertyIds || []))
+          .then((photos) => {
+            list.querySelectorAll(".booking-card").forEach((card, index) => {
+              const booking = bookings[index];
+              const images = [...new Set((booking.propertyIds || []).flatMap((id) => photos[id] || []))];
+              const placeholder = card.querySelector(".booking-photo-placeholder");
+              if (!images.length) {
+                placeholder.textContent = "No photo available";
+                return;
+              }
+              const img = document.createElement("img");
+              img.className = "booking-thumb";
+              img.alt = booking.propertyName || "Booked property";
+              let photoIndex = 0;
+              img.onerror = () => {
+                photoIndex += 1;
+                if (photoIndex < images.length) img.src = images[photoIndex];
+                else {
+                  placeholder.textContent = "Photo unavailable";
+                  img.replaceWith(placeholder);
+                }
+              };
+              placeholder.replaceWith(img);
+              img.src = images[0];
+            });
+          }).catch(() => {
+            list.querySelectorAll(".booking-photo-placeholder").forEach((placeholder) => {
+              placeholder.textContent = "Photo unavailable";
+            });
+          });
+      }
     })().catch((err) => {
       document.getElementById("receiptList").innerHTML = "";
       const empty = document.getElementById("emptyState");

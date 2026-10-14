@@ -35,15 +35,33 @@
   const LOCAL_DOC_PREFIX = "local-doc:";
   const LOCAL_ASSET_PREFIX = "local-asset:";
 
-  function saveLocalDoc(code, kind, dataUrl) {
-    if (!dataUrl) return null;
-    const key = `maslog_client_doc_${code}_${kind}`;
-    try {
-      localStorage.setItem(key, dataUrl);
-      return `${LOCAL_DOC_PREFIX}${code}:${kind}`;
-    } catch {
-      return null;
+  const CLIENT_DOCUMENT_BUCKET = "client-documents";
+
+  async function uploadClientDocument(authUid, code, kind, dataUrl) {
+    if (!authUid) throw new Error("Please verify your Gmail again before uploading documents");
+    if (!/^data:image\/(jpeg|png|webp);base64,/i.test(String(dataUrl || ""))) {
+      throw new Error("Client documents must be JPEG, PNG, or WebP images");
     }
+    const blob = await (await fetch(dataUrl)).blob();
+    if (!blob.size || blob.size > 10485760) throw new Error("Each client document must be under 10 MB");
+    const extension = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[blob.type];
+    if (!extension) throw new Error("Unsupported client document image type");
+    const path = `${authUid}/${code}-${kind}-${crypto.randomUUID()}.${extension}`;
+    const { error } = await sb().storage.from(CLIENT_DOCUMENT_BUCKET).upload(path, blob, {
+      contentType: blob.type,
+      upsert: false,
+    });
+    if (error) throw new Error(`Could not upload ${kind}: ${error.message || "Storage upload failed"}`);
+    return path;
+  }
+
+  async function resolveClientDocument(ref) {
+    if (!ref || String(ref).startsWith(LOCAL_DOC_PREFIX) || /^(data:|https?:\/\/)/i.test(String(ref))) {
+      return resolveLocalDoc(ref);
+    }
+    const { data, error } = await sb().storage.from(CLIENT_DOCUMENT_BUCKET).createSignedUrl(ref, 3600);
+    if (error) throw error;
+    return data.signedUrl;
   }
 
   function resolveLocalDoc(ref) {
@@ -336,6 +354,11 @@
 
   // â€”â€”â€” Client signup â€”â€”â€”
   db.signUpClient = async function (payload) {
+    const address = payload.address;
+    if (!address || ["region", "province", "city", "barangay"].some(key => !address[key]?.name) ||
+        ["region", "city", "barangay"].some(key => !address[key]?.code)) {
+      throw new Error("Please select your complete address");
+    }
     const email = payload.email.trim().toLowerCase();
     const { data: existing } = await sb().from("users").select("id").eq("email", email).maybeSingle();
     if (existing) throw new Error("This Gmail is already registered");
@@ -349,7 +372,9 @@
     const firstName = String(payload.firstName || "").trim();
     const middleInitial = String(payload.middleInitial || "").replace(/\./g, "").trim().slice(0, 1).toUpperCase();
     const lastName = String(payload.lastName || "").trim();
-    const fullName = [firstName, middleInitial ? `${middleInitial}.` : "", lastName]
+    const rawSuffix = String(payload.suffix || "").trim().replace(/\.$/, "");
+    const suffix = ({ jr: "Jr.", sr: "Sr.", ii: "II", iii: "III", iv: "IV" })[rawSuffix.toLowerCase()] || "";
+    const fullName = [firstName, middleInitial ? `${middleInitial}.` : "", lastName, suffix]
       .filter(Boolean)
       .join(" ")
       .trim() || String(payload.fullName || "").trim();
@@ -365,8 +390,8 @@
     if (!role) throw new Error("Client role is missing in the database");
 
     const code = "USR-" + Date.now().toString(36).toUpperCase();
-    const selfiePath = saveLocalDoc(code, "selfie", payload.selfie);
-    const validIdPath = saveLocalDoc(code, "valid-id", payload.validId);
+    const selfiePath = await uploadClientDocument(authData.user.id, code, "selfie", payload.selfie);
+    const validIdPath = await uploadClientDocument(authData.user.id, code, "valid-id", payload.validId);
 
     const userRecord = {
       role_id: role.id,
@@ -374,12 +399,17 @@
       password_hash: hash,
       full_name: fullName,
       phone: payload.phone.trim(),
+      ...Object.fromEntries(["region", "province", "city", "barangay"].flatMap(key => [
+        [`address_${key}`, address[key].name],
+        [`address_${key}_code`, address[key].code || null],
+      ])),
       status: "pending",
     };
     const splitNameFields = {
       first_name: firstName,
       middle_initial: middleInitial || null,
       last_name: lastName,
+      suffix: suffix || null,
     };
 
     let { data: user, error: uErr } = await sb()
@@ -391,7 +421,7 @@
     if (uErr) {
       const msg = String(uErr.message || uErr.details || "").toLowerCase();
       const missingSplitNameColumn =
-        ["first_name", "middle_initial", "last_name"].some((col) => msg.includes(col)) &&
+        ["first_name", "middle_initial", "last_name", "suffix"].some((col) => msg.includes(col)) &&
         /(schema|column|cache|could not find)/i.test(msg);
       if (missingSplitNameColumn) {
         const retry = await sb().from("users").insert(userRecord).select("id").single();
@@ -447,7 +477,7 @@
       usersById = Object.fromEntries((users || []).map((u) => [String(u.id), u]));
     }
 
-    return (data || []).map((row) => ({
+    return Promise.all((data || []).map(async (row) => ({
       id: row.id,
       userId: row.user_id,
       registrationCode: row.registration_code,
@@ -455,8 +485,8 @@
       email: usersById[String(row.user_id)]?.email || "",
       phone: usersById[String(row.user_id)]?.phone || "",
       idType: row.id_types?.name || "",
-      selfie: resolveLocalDoc(row.selfie_path),
-      validId: resolveLocalDoc(row.valid_id_path),
+      selfie: await resolveClientDocument(row.selfie_path),
+      validId: await resolveClientDocument(row.valid_id_path),
       status: row.review_status,
       verified: {
         gmail: !!row.gmail_verified || !!row.gmail_staff_verified,
@@ -468,7 +498,7 @@
       idVerified: !!row.id_verified,
       gmailStaffVerified: !!row.gmail_staff_verified,
       submittedAt: row.submitted_at,
-    }));
+    })));
   };
 
   db.sendAccountReviewEmail = async function (profileId) {
@@ -587,8 +617,8 @@
       email: user?.email || "",
       phone: user?.phone || "",
       idType: row.id_types?.name || "",
-      selfie: resolveLocalDoc(row.selfie_path),
-      idImage: resolveLocalDoc(row.valid_id_path),
+      selfie: await resolveClientDocument(row.selfie_path),
+      idImage: await resolveClientDocument(row.valid_id_path),
       status: row.review_status === "approved" ? "approved" : row.review_status,
       verified: {
         gmail: !!(row.gmail_verified || row.gmail_staff_verified),
@@ -878,35 +908,13 @@
     }
   };
 
-  // â€”â€”â€” Staff properties / partnership / gcash / booking settings â€”â€”â€”
   db.loadStaffFees = async function () {
-    const [{ data: props, error: e1 }, { data: partners, error: e2 }] = await Promise.all([
+    const { data: props, error: e1 } = await
       sb()
         .from("staff_properties")
         .select("id, name, price, description, is_available, property_types(code), staff_property_photos(photo_path, sort_order)")
-        .order("id"),
-      sb().from("partnership_fees").select("*").order("id"),
-    ]);
+        .order("id");
     if (e1) throw e1;
-    if (e2) throw e2;
-    const partnershipRows = (partners || []).map((partner) => ({
-      id: String(partner.id),
-      name: partner.name,
-      perHour: Number(partner.fee_per_hour),
-      perDay: Number(partner.fee_per_day),
-      description: partner.description || "",
-      logo: resolveStoredAsset(partner.logo_path) || "logo.png",
-      available: partner.is_available !== false,
-    }));
-    const defaultPartnership = {
-      name: "Vendor Stall Partnership",
-      perHour: 0,
-      perDay: 0,
-      description: "",
-      logo: "logo.png",
-      available: true,
-    };
-
     return {
       properties: (props || []).map((p) => {
         const photos = (p.staff_property_photos || [])
@@ -923,8 +931,6 @@
           pictures: photos.slice(0, 5),
         };
       }),
-      partnerships: partnershipRows,
-      partnership: partnershipRows[0] || defaultPartnership,
     };
   };
 
@@ -985,33 +991,6 @@
 
   db.deleteStaffProperty = async function (id) {
     const { error } = await sb().from("staff_properties").delete().eq("id", id);
-    if (error) throw error;
-  };
-
-  db.savePartnership = async function (p) {
-    const isExisting = p.id && !String(p.id).startsWith("new");
-    const row = {
-      name: p.name,
-      fee_per_hour: p.perHour,
-      fee_per_day: p.perDay,
-      description: p.description,
-      logo_path: saveLocalAsset("partnership_logo", p.id || "new", 1, p.logo),
-      is_available: p.available !== false,
-      updated_at: new Date().toISOString(),
-    };
-    if (isExisting) {
-      const { error } = await sb().from("partnership_fees").update(row).eq("id", p.id);
-      if (error) throw error;
-      return String(p.id);
-    } else {
-      const { data, error } = await sb().from("partnership_fees").insert(row).select("id").single();
-      if (error) throw error;
-      return String(data.id);
-    }
-  };
-
-  db.deletePartnership = async function (id) {
-    const { error } = await sb().from("partnership_fees").delete().eq("id", id);
     if (error) throw error;
   };
 
@@ -1117,9 +1096,10 @@
   db.releaseRental = async function (reservation) {
     const session = MaslogConfig.getSession();
     if (!["staff", "admin"].includes(session?.role)) throw new Error("Sign in as staff to release a rental.");
+    if (!reservation.key?.startsWith("property:")) throw new Error("Select a property rental to release.");
     let result;
     if (reservation.bookingId) {
-      const column = reservation.key.startsWith("property:") ? "property_released" : "partnership_released";
+      const column = "property_released";
       result = await sb().from("bookings").update({ [column]: true }).eq("id", reservation.bookingId).select("id").single();
     } else if (reservation.walkInItemId) {
       result = await sb().from("walk_in_items").update({ rental_released: true }).eq("id", reservation.walkInItemId).select("id").single();
@@ -1130,6 +1110,7 @@
   db.isResourceFree = (rows, key, start = 0, duration = 24) =>
     Number.isInteger(start) && Number.isInteger(duration) && start >= 0 && duration > 0 && start + duration <= 24 &&
     !rows.some((row) => row.key === key && start < row.end && start + duration > row.start);
+  db.formatName = (name) => String(name || "").trim().toLocaleLowerCase("en-PH").replace(/(^|[\s.'\u2019-])(\p{L})/gu, (_, prefix, letter) => prefix + letter.toLocaleUpperCase("en-PH"));
   db.availableStartHours = (rows, key, duration) => Array.from({ length: 24 }, (_, hour) => hour)
     .filter((hour) => db.isResourceFree(rows, key, hour, duration));
   db.listBookedPropertyIds = async function (bookingDate) {
@@ -1170,20 +1151,24 @@
     if (b.propertyId && (!Number.isSafeInteger(Number(b.propertyId)) || Number(b.propertyId) <= 0)) {
       throw new Error("Reload the property catalog and select the property again.");
     }
-    if (b.propertyId) {
+    const propertyIds = [...new Set((b.propertyIds || (b.propertyId ? [b.propertyId] : [])).map(Number))];
+    if (!propertyIds.length || propertyIds.some((id) => !Number.isSafeInteger(id) || id <= 0)) throw new Error("Select valid cottages.");
+    if (propertyIds.length) {
       const bookedIds = await db.listBookedPropertyIds(b.date);
-      if (bookedIds.includes(String(b.propertyId))) {
+      if (propertyIds.some((id) => bookedIds.includes(String(id)))) {
         throw new Error("This property is already booked on your selected date");
       }
     }
 
-    if (b.partner) {
-      const rows = await db.listResourceAvailability(b.date);
-      if (!b.partnershipId || !db.isResourceFree(rows, "partnership:" + b.partnershipId, b.partnerRate === "day" ? 0 : Number(b.partnerStartHour), b.partnerRate === "day" ? 24 : Number(b.partnerHours))) {
-        throw new Error("This partnership time is no longer available. Choose another slot.");
-      }
-    }
+
+    const catalog = await db.loadFees();
+    const selectedProperties = propertyIds.map((id) => catalog.properties.find((p) => Number(p.id) === id));
+    if (selectedProperties.some((p) => !p || !p.available)) throw new Error("A selected cottage is unavailable.");
+
     const bookingRates = (await db.getBookingSettings()).entranceFees;
+    const entranceAmount = ["adult", "child", "senior"].reduce((sum, type) => sum + Number(b.entrance?.[type] ?? (type === "adult" ? 1 : 0)) * Number(bookingRates[type] || 0), 0);
+    const expectedTotal = entranceAmount + selectedProperties.reduce((sum, p) => sum + p.price, 0);
+    if (Math.abs(Number(b.total) - expectedTotal) > 0.01) throw new Error("Rates have changed. Reload and review your booking before paying.");
     const code = "BK" + Date.now().toString(36).toUpperCase();
     // Persist the upload with the booking so staff can view it on another device.
     const receiptPath = b.receiptData || null;
@@ -1193,16 +1178,12 @@
         booking_code: code,
         client_user_id: clientId,
         booking_date: b.date,
-        property_id: b.propertyId ? Number(b.propertyId) : null,
+        property_id: propertyIds[0],
+        property_ids: propertyIds,
         property_name: b.propertyName || "",
         adults: b.entrance?.adult ?? 1,
         children: b.entrance?.child || 0,
         seniors: b.entrance?.senior || 0,
-        partnership_id: b.partner ? Number(b.partnershipId) : null,
-        partner_start_hour: b.partner && b.partnerRate === "hour" ? Number(b.partnerStartHour) : null,
-        include_partner: !!b.partner,
-        partner_rate_type: b.partner ? b.partnerRate : null,
-        partner_hours: b.partner && b.partnerRate === "hour" ? b.partnerHours : null,
         payment_method: b.payment || "cash",
         payment_status: "pending",
         receipt_path: receiptPath,
@@ -1214,10 +1195,9 @@
       .single();
     if (error) throw error;
 
-    const entranceAmount = Math.min(Number(b.total || 0), ["adult", "child", "senior"].reduce((sum, type) => sum + Number(b.entrance?.[type] ?? (type === "adult" ? 1 : 0)) * Number(bookingRates[type] || 0), 0));
     const { error: lineError } = await sb().from("booking_line_items").insert([
       { booking_id: row.id, item_type: "entrance", description: "Entrance fees", qty: 1, unit_price: entranceAmount, line_total: entranceAmount },
-      { booking_id: row.id, item_type: "property", description: b.propertyName || "Property rentals", qty: 1, unit_price: Math.max(Number(b.total || 0) - entranceAmount, 0), line_total: Math.max(Number(b.total || 0) - entranceAmount, 0) },
+      ...selectedProperties.map((p) => ({ booking_id: row.id, item_type: "property", description: p.name, qty: 1, unit_price: p.price, line_total: p.price })),
     ]);
     if (lineError) {
       await sb().from("bookings").delete().eq("id", row.id);
@@ -1235,9 +1215,8 @@
           guest_type: databaseType,
           guest_index: index,
           guest_name: guest.name || null,
-          discount_id_path: guest.idData
-            ? saveLocalDoc(code, `booking-${databaseType}-${index}`, guest.idData)
-            : null,
+          // Store the image itself in SQL so staff can open it on another device.
+          discount_id_path: guest.idData || null,
         });
       });
     });
@@ -1251,6 +1230,22 @@
     }
 
     return row;
+  };
+
+  db.loadBookingPropertyPhotos = async function (propertyIds) {
+    const ids = [...new Set(propertyIds.map(String).filter((id) => /^\d+$/.test(id)))];
+    if (!ids.length) return {};
+    const { data, error } = await sb().from("staff_property_photos")
+      .select("property_id, photo_path, sort_order").in("property_id", ids).order("sort_order");
+    if (error) throw error;
+    const photos = {};
+    for (const row of data || []) {
+      const src = resolveStoredAsset(row.photo_path);
+      if (!src) continue;
+      const list = photos[String(row.property_id)] ||= [];
+      if (!list.includes(src)) list.push(src);
+    }
+    return photos;
   };
 
   db.listClientBookings = async function (emailOrUserId) {
@@ -1269,7 +1264,7 @@
     if (!userId) return [];
     const { data, error } = await sb()
       .from("bookings")
-      .select("*")
+      .select("*, qr_verifications(scan_result, verified_at)")
       .eq("client_user_id", userId)
       .order("created_at", { ascending: false });
     if (error) throw error;
@@ -1286,17 +1281,52 @@
     }
 
     return (data || []).map((b) => ({
+      dbId: b.id,
       id: b.booking_code,
       status: b.booking_status,
       date: b.booking_date,
       propertyName: b.property_name,
+      propertyIds: [...new Set([...(b.property_ids || []), b.property_id].filter(Boolean).map(String))],
       entrance: { adult: b.adults, child: b.children, senior: b.seniors },
       total: Number(b.total_amount),
       payment: b.payment_method,
       approvedBy: reviewersById[String(b.reviewed_by)] || "",
       email: "",
       createdAt: b.created_at,
+      reviewedAt: b.reviewed_at,
+      checkedInAt: (b.qr_verifications || []).filter((q) => q.scan_result === "valid")
+        .map((q) => q.verified_at).filter(Boolean).sort()[0] || null,
     }));
+  };
+
+  db.getBookingFeedback = async function (bookingId) {
+    if (!bookingId) return null;
+    const { data, error } = await sb()
+      .from("booking_feedback")
+      .select("id, booking_id, client_user_id, rating, comment, created_at, updated_at")
+      .eq("booking_id", bookingId)
+      .maybeSingle();
+    if (error) throw error;
+    return data || null;
+  };
+
+  db.saveBookingFeedback = async function ({ bookingId, clientUserId, rating, comment }) {
+    const numericRating = Number(rating);
+    if (!bookingId || !Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+      throw new Error("Choose a rating from 1 to 5 stars.");
+    }
+    const { data, error } = await sb()
+      .from("booking_feedback")
+      .upsert({
+        booking_id: bookingId,
+        client_user_id: clientUserId || null,
+        rating: numericRating,
+        comment: String(comment || "").trim() || null,
+      }, { onConflict: "booking_id" })
+      .select("id, booking_id, client_user_id, rating, comment, created_at, updated_at")
+      .single();
+    if (error) throw error;
+    return data;
   };
 
   db.listAdminBookings = async function () {
@@ -1351,11 +1381,14 @@
 
   db.getAdminBookingDetails = async function (bookingId) {
     const { data, error } = await sb().from("bookings")
-      .select("receipt_path, booking_guest_details(guest_type, guest_index, guest_name)")
+      .select("receipt_path, booking_guest_details(guest_type, guest_index, guest_name, discount_id_path)")
       .eq("id", bookingId).single();
     if (error) throw error;
     return {
-      visitors: data.booking_guest_details || [],
+      visitors: (data.booking_guest_details || []).map((guest) => ({
+        ...guest,
+        discount_id_path: resolveStoredAsset(guest.discount_id_path),
+      })),
       receipt: resolveLocalDoc(data.receipt_path),
       hasReceipt: !!data.receipt_path,
     };
@@ -1548,14 +1581,13 @@
     if (!cashierId) throw new Error("Please sign in before saving a walk-in transaction.");
     for (const item of items || []) {
       if (["property", "cottage"].includes(item.type) && !item.propertyId) throw new Error("Reload the property catalog before booking.");
-      if (item.type === "partnership" && !item.partnershipId) throw new Error("Select a partnership and time slot.");
     }
     const { data, error } = await sb().rpc("create_reserved_walk_in", { payload: {
       code, items, cashierId, guestName, paymentMethod: paymentMethod || "cash",
       subtotal: Number(subtotal || 0), tax: Number(tax || 0), discount: Number(discount || 0), total: Number(total || 0), qrPayload,
       serviceDate: serviceDate || new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date()),
     } });
-    if (error) throw new Error(error.code === "23P01" ? "A selected property or partnership time was just booked. Refresh availability and choose another slot." : error.message);
+    if (error) throw new Error(error.code === "23P01" ? "A selected property was just booked. Refresh availability and choose another property." : error.message);
     return data;
   };
 
@@ -1637,15 +1669,46 @@
     window.addEventListener("pagehide", () => clearInterval(timer), { once: true });
   };
 
+  const readBookingNotifications = new Set();
+  const deletedNotifications = new Set();
+  const deletedNotificationKey = (userId, id) => `maslog_notification_deleted_${userId}_${id}`;
+  const bookingNotificationKey = (userId, id) => `maslog_notification_read_${userId}_${id}`;
+
   db.listNotifications = async function (userId) {
     if (!userId) return [];
-    const { data, error } = await sb()
+    const [{ data, error }, bookings] = await Promise.all([sb()
       .from("notifications")
       .select("*")
       .eq("user_id", userId)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false }), db.listClientBookings(userId)]);
     if (error) throw error;
-    return (data || []).map((n) => ({
+    const bookingMessages = bookings.filter((b) => ["confirmed", "approved", "cancelled", "declined"].includes(b.status)).map((b) => {
+      const approved = ["confirmed", "approved"].includes(b.status);
+      const status = approved ? "approved" : b.status;
+      const id = `booking:${b.dbId || b.id}:${status}:${b.reviewedAt || b.createdAt || ""}`;
+      const key = bookingNotificationKey(userId, id);
+      let read = readBookingNotifications.has(key);
+      try { read = read || localStorage.getItem(key) === "1"; } catch (_) {}
+      return {
+        id, type: "booking", title: `Booking ${status}`,
+        message: approved
+          ? `Your booking ${b.id} for ${b.date} has been approved. Show your e-receipt to staff when you arrive.`
+          : `Your booking ${b.id} for ${b.date} has been ${status}. Contact customer service if you need help or have payment questions.`,
+        href: "my-bookings.html", time: new Date(b.reviewedAt || b.createdAt).getTime(), read,
+      };
+    });
+    const checkInMessages = bookings.filter((b) => b.checkedInAt).map((b) => {
+      const id = `booking:${b.dbId || b.id}:checked_in:${b.checkedInAt}`;
+      const key = bookingNotificationKey(userId, id);
+      let read = readBookingNotifications.has(key);
+      try { read = read || localStorage.getItem(key) === "1"; } catch (_) {}
+      return {
+        id, type: "booking", title: "You're checked in!",
+        message: `Congratulations! You're checked in for booking ${b.id}. Enjoy your visit to Maslog Cold Spring!`,
+        href: "my-bookings.html", time: new Date(b.checkedInAt).getTime(), read,
+      };
+    });
+    return [...checkInMessages, ...bookingMessages, ...(data || []).map((n) => ({
       id: String(n.id),
       type: n.notif_type,
       title: n.title,
@@ -1653,12 +1716,41 @@
       href: n.href || "",
       time: new Date(n.created_at).getTime(),
       read: !!n.is_read,
-    }));
+    }))].filter((notification) => {
+      const key = deletedNotificationKey(userId, notification.id);
+      if (deletedNotifications.has(key)) return false;
+      try { return localStorage.getItem(key) !== "1"; } catch (_) { return true; }
+    }).sort((a, b) => b.time - a.time);
+  };
+
+  db.deleteNotifications = async function (userId, ids) {
+    if (!userId || String(MaslogConfig.getSession()?.userId) !== String(userId)) throw new Error("Sign in to delete notifications.");
+    const selectedIds = [...new Set((ids || []).map(String))];
+    const databaseIds = selectedIds.filter((id) => !id.startsWith("booking:"));
+    if (databaseIds.length) {
+      const { error } = await sb().from("notifications").delete().eq("user_id", userId).in("id", databaseIds);
+      if (error) throw error;
+    }
+    // Booking notices are derived from bookings: dismiss the notice, preserve the booking.
+    for (const id of selectedIds) {
+      const key = deletedNotificationKey(userId, id);
+      localStorage.setItem(key, "1");
+      deletedNotifications.add(key);
+    }
   };
 
   db.markNotificationsRead = async function (userId, ids) {
+    if (!userId) return;
+    const selectedIds = ids || (await db.listNotifications(userId)).map((n) => n.id);
+    for (const id of selectedIds.filter((id) => id.startsWith("booking:"))) {
+      const key = bookingNotificationKey(userId, id);
+      readBookingNotifications.add(key);
+      try { localStorage.setItem(key, "1"); } catch (_) {}
+    }
+    const databaseIds = selectedIds.filter((id) => !id.startsWith("booking:"));
+    if (!databaseIds.length) return;
     let q = sb().from("notifications").update({ is_read: true }).eq("user_id", userId);
-    if (ids?.length) q = q.in("id", ids);
+    q = q.in("id", databaseIds);
     const { error } = await q;
     if (error) throw error;
   };
@@ -1669,7 +1761,10 @@
 
   // Back-compat aliases used by older user-app.js patterns
   db.getCurrentUser = db.getCurrentClient;
-  db.loadFees = db.loadStaffFees;
+  db.loadFees = async function () {
+    const fees = await db.loadStaffFees();
+    return fees;
+  };
   db.loadSettings = db.getBookingSettings;
   db.saveSettings = db.saveBookingSettings;
   db.saveBooking = db.createBooking;

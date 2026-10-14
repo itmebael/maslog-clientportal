@@ -10,7 +10,7 @@ BEGIN
   FOREACH t IN ARRAY ARRAY[
     'roles','users','login_sessions','staff_profiles','staff_account_archives','id_types','client_profiles',
     'email_otps','admin_entrance_fees','admin_cottages','system_settings',
-    'property_types','staff_properties','staff_property_photos','partnership_fees',
+    'property_types','staff_properties','staff_property_photos',
     'gcash_settings','booking_settings','unavailable_dates','bookings',
     'booking_line_items','booking_guest_details','walk_in_transactions','walk_in_items','receipts',
     'qr_verifications','notifications','daily_sales_summary','audit_logs'
@@ -29,7 +29,6 @@ END $$;
 ALTER TABLE client_profiles ALTER COLUMN selfie_path TYPE TEXT;
 ALTER TABLE client_profiles ALTER COLUMN valid_id_path TYPE TEXT;
 ALTER TABLE gcash_settings ALTER COLUMN qr_image_path TYPE TEXT;
-ALTER TABLE partnership_fees ALTER COLUMN logo_path TYPE TEXT;
 ALTER TABLE staff_property_photos ALTER COLUMN photo_path TYPE TEXT;
 ALTER TABLE system_settings ALTER COLUMN logo_path TYPE TEXT;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS receipt_path TEXT;
