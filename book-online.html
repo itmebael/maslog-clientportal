@@ -126,6 +126,12 @@
     .qr-actions [hidden] { display: none !important; }
     .qr-actions .btn:hover { background: var(--green-mint); }
     .qr-actions .btn:focus-visible { outline: 2px solid var(--green-mid); outline-offset: 3px; }
+    .qr-preview { position: fixed; inset: 0; box-sizing: border-box; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; padding: 20px; background: #fff; }
+    .qr-preview[open] { display: flex; flex-direction: column; gap: 16px; align-items: center; }
+    .qr-preview::backdrop { background: rgba(0,0,0,.7); }
+    .qr-preview form { align-self: flex-end; margin: 0; }
+    .qr-preview img { display: block; flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+    body:has(.qr-preview[open]) { overflow: hidden; }
     .receipt-box { margin-top: 0.85rem; padding: 0.85rem; border: 1px dashed #b8d9c2; border-radius: 14px; background: #fafcfa; }
     .receipt-box h3 { color: var(--green-deep); font-size: 0.88rem; margin-bottom: 0.3rem; }
     .receipt-box p { color: var(--text-muted); font-size: 0.76rem; line-height: 1.4; margin-bottom: 0.65rem; }
@@ -235,7 +241,7 @@
             <p id="gcashInfo"></p>
             <div class="qr-actions">
               <button type="button" class="btn btn-ghost" id="saveGcashQr" hidden>Save QR Code</button>
-              <a class="btn btn-ghost" id="openGcashQr" target="_blank" rel="noopener" hidden>Open QR image</a>
+              <button type="button" class="btn btn-ghost" id="openGcashQr" aria-haspopup="dialog" hidden>Open QR image</button>
             </div>
           </div>
         </div>
@@ -274,8 +280,12 @@
         </div>
       </div>
     </section>
-    <p id="cancelDraft"><a class="btn btn-ghost" href="user-dashboard.html">Cancel booking</a></p>
+    <p id="cancelDraft"><a class="btn btn-ghost" href="user-dashboard.html">Back to Homepage</a></p>
   </div>
+  <dialog class="qr-preview" id="gcashQrPreview" aria-label="GCash payment QR code">
+    <form method="dialog"><button class="btn btn-ghost" autofocus>Close QR image</button></form>
+    <img id="gcashQrPreviewImage" alt="GCash payment QR code" />
+  </dialog>
   <div class="property-modal" id="propertyModal" role="dialog" aria-modal="true" aria-labelledby="propertyModalTitle" aria-hidden="true">
     <article class="property-modal-card">
       <div class="property-modal-gallery" id="propertyModalGallery">
@@ -300,8 +310,8 @@
     </article>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="maslog-db.js"></script>
+  <script src="supabase-config.js?v=10"></script>
+  <script src="maslog-db.js?v=11"></script>
   <script src="user-app.js"></script>
   <script>
     const STEP_LABELS = ["Date", "Property", "Entrance", "Summary", "Payment"];
@@ -865,7 +875,7 @@
           if (version !== gcashLoadVersion) return;
           image.hidden = false;
           document.getElementById("saveGcashQr").hidden = false;
-          const link = document.getElementById("openGcashQr"); link.href = qr; link.hidden = false;
+          document.getElementById("openGcashQr").hidden = false;
           status.textContent = "";
         };
         image.onerror = () => {
@@ -881,6 +891,12 @@
         retry.hidden = false;
       }
     }
+    document.getElementById("openGcashQr").addEventListener("click", () => {
+      const image = document.getElementById("gcashQr");
+      if (image.hidden || !image.getAttribute("src")) return;
+      document.getElementById("gcashQrPreviewImage").src = image.src;
+      document.getElementById("gcashQrPreview").showModal();
+    });
     document.getElementById("saveGcashQr").addEventListener("click", async () => {
       try {
         const response = await fetch(document.getElementById("gcashQr").src);

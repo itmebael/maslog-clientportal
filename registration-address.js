@@ -7,6 +7,24 @@
   const prompts = ["Select region", "Select region first", "Select province first", "Select city / municipality first"];
   let version = 0;
   let retryAction;
+  const regionNumbers = {
+    "01": "I", "02": "II", "03": "III", "04": "IV-A", "17": "IV-B",
+    "05": "V", "06": "VI", "07": "VII", "08": "VIII", "09": "IX",
+    "10": "X", "11": "XI", "12": "XII", "16": "XIII"
+  };
+  const regionOrder = [
+    "01", "02", "03", "04", "17", "05", "06", "07", "08", "09",
+    "10", "11", "12", "16", "13", "14", "15"
+  ];
+
+  function optionLabel(field, row) {
+    const number = field === region ? regionNumbers[String(row.code).slice(0, 2)] : null;
+    if (!number) return row.name;
+    // The API may already include a region number in parentheses or as a prefix.
+    const name = row.name.replace(/\s*\(Region\s+[^)]+\)/gi, "")
+      .replace(/^Region\s+[IVX]+(?:-[AB])?\s*[-\u2013\u2014:]\s*/i, "").trim();
+    return `Region ${number} \u2014 ${name}`;
+  }
 
   function reset(index) {
     fields.slice(index).forEach((field, offset) => {
@@ -25,8 +43,18 @@
 
   function populate(field, rows, prompt) {
     field.replaceChildren(new Option(prompt, ""));
-    rows.sort((a, b) => a.name.localeCompare(b.name)).forEach(row => {
-      field.add(new Option(row.name, row.code));
+    rows.sort((a, b) => {
+      if (field === region) {
+        const rank = row => {
+          const index = regionOrder.indexOf(String(row.code).slice(0, 2));
+          return index < 0 ? regionOrder.length : index;
+        };
+        const difference = rank(a) - rank(b);
+        if (difference) return difference;
+      }
+      return a.name.localeCompare(b.name);
+    }).forEach(row => {
+      field.add(new Option(optionLabel(field, row), row.code));
     });
     field.disabled = false;
   }

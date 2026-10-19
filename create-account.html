@@ -664,8 +664,8 @@
   <div class="toast" id="toast" role="status"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="maslog-db.js"></script>
+  <script src="supabase-config.js?v=10"></script>
+  <script src="maslog-db.js?v=11"></script>
   <script src="registration-address.js"></script>
   <script>
     let stream = null;
@@ -714,8 +714,8 @@
         input.type = isVisible ? "text" : "password";
         toggle.setAttribute("aria-label", `${isVisible ? "Hide" : "Show"} ${toggle.dataset.passwordTarget === "password" ? "password" : "confirm password"}`);
         toggle.setAttribute("aria-pressed", String(isVisible));
-        toggle.querySelectorAll("svg")[0].hidden = !isVisible;
-        toggle.querySelectorAll("svg")[1].hidden = isVisible;
+        toggle.querySelectorAll("svg")[0].toggleAttribute("hidden", !isVisible);
+        toggle.querySelectorAll("svg")[1].toggleAttribute("hidden", isVisible);
       });
     });
 

@@ -109,39 +109,20 @@
   }
 
   // â€”â€”â€” Auth â€”â€”â€”
+  // Password sessions are issued and verified in SQL; no Edge Function needed.
   db.login = async function (email, password) {
-    const loginEmail = email.trim().toLowerCase();
-    const hash = await MaslogConfig.sha256(password);
-
-    const { data: user, error } = await sb()
-      .from("users")
-      .select("id, email, password_hash, full_name, phone, status, role_id, roles(role_code, role_name)")
-      .eq("email", loginEmail)
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!user) throw new Error("Invalid email or password");
-    const validPassword = user.password_hash === hash;
-    if (!validPassword) throw new Error("Invalid email or password");
-    if (user.status !== "active") throw new Error("Account is not active (" + user.status + ")");
-
-    const roleCode = user.roles?.role_code;
-    if (roleCode !== "client") throw new Error("This client portal is for client accounts only");
-
-    await sb().from("users").update({ last_login_at: new Date().toISOString() }).eq("id", user.id);
-
-    const session = {
-      userId: user.id,
-      email: user.email,
-      fullName: user.full_name,
-      phone: user.phone,
-      role: roleCode,
-      portal: "client",
-    };
-    MaslogConfig.saveSession(session);
-    return session;
+    const { data, error } = await sb().rpc('portal_password_login', {
+      email_input: String(email || '').trim().toLowerCase(), password_input: password, role_input: 'client',
+    });
+    if (error) {
+      if (error.code === 'PGRST202') throw new Error('Please apply the updated supabase-refund-support.sql in Supabase SQL Editor before signing in.');
+      throw error;
+    }
+    if (!data?.supportToken || data.role !== 'client') throw new Error('Could not establish your portal session.');
+    await sb().auth.signOut({ scope: 'local' }).catch(() => {});
+    MaslogConfig.saveSession(data);
+    return data;
   };
-
   db.startGoogleClientLogin = async function () {
     const redirectTo = `${location.origin}${location.pathname}`;
     if (typeof fetch === "function") {
@@ -215,7 +196,6 @@
       portal: "client",
     };
     MaslogConfig.saveSession(session);
-    await sb().auth.signOut();
     return session;
   };
 
@@ -341,8 +321,10 @@
 
   db.requestPasswordReset = db.sendPasswordResetCode;
 
-  db.logout = function () {
+  db.logout = async function () {
+    if (MaslogConfig.getSession()?.supportToken) { try { await sb().rpc('portal_password_logout'); } catch (_) {} }
     MaslogConfig.clearSession();
+    await sb().auth.signOut({ scope: 'local' }).catch(() => {});
   };
 
   db.requireSession = function (allowedRoles) {
@@ -1416,24 +1398,15 @@
     if (error) throw error;
   };
 
-  db.cancelClientBooking = async function (bookingCode) {
+  db.cancelClientBooking = async function (bookingCode, reason) {
+    reason = String(reason || "").trim();
+    if (!reason || reason.length > 1000) throw new Error("Enter a cancellation reason (up to 1,000 characters).");
     const session = MaslogConfig.getSession();
     const userId = Number(session?.userId);
     if (!bookingCode || !Number.isFinite(userId)) throw new Error("Please sign in as a client first");
 
-    const { data, error } = await sb()
-      .from("bookings")
-      .update({
-        booking_status: "cancelled",
-        reviewed_at: new Date().toISOString(),
-      })
-      .eq("booking_code", bookingCode)
-      .eq("client_user_id", userId)
-      .in("booking_status", ["pending", "confirmed"])
-      .select("id")
-      .maybeSingle();
+    const { error } = await sb().rpc('request_booking_cancellation', { code: bookingCode, reason_text: reason });
     if (error) throw error;
-    if (!data) throw new Error("Booking cannot be cancelled or was already released");
     return true;
   };
 
@@ -1784,3 +1757,14 @@
   global.MaslogDB = db;
   global.MaslogUser = db; // replace old localStorage helper
 })(typeof window !== "undefined" ? window : globalThis);
+
+// Shared cancellation inbox and unread support indicators.
+(function () {
+  function loadRefundSupport() {
+    const script = document.createElement('script');
+    script.src = 'refund-support.js?v=10';
+    document.body.append(script);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadRefundSupport);
+  else loadRefundSupport();
+})();

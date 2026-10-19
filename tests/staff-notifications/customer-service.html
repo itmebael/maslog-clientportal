@@ -1,0 +1,19 @@
+<!doctype html><html><body><div class="phone"><header class="page-bar">Customer Service</header><a href="customer-service.html">Support</a></div><pre id="result">RUNNING</pre><script>
+const scopes=[];let marked=false;
+window.MaslogConfig={getSession:()=>({userId:99,role:'client',email:'client@example.test'}),getClient:()=>({
+ auth:{getUser:async()=>({data:{user:null}})},
+ from:table=>{if(table!=='notifications')throw Error('Private conversation queried without Auth');return {select(){return this},eq(key,value){if(key==='user_id')scopes.push(value);return this},order:async()=>({data:[{id:1,title:'Cancellation confirmed: BOOK-42',message:'Staff message: send your name, booking screenshot and valid ID. 10% is non-refundable. <script>',created_at:'2026-10-19',is_read:false}]}),update(){return this},in:async()=>{marked=true;return {}}}}
+})};window.setInterval=()=>0;Object.defineProperty(document,'hidden',{value:false});
+</script><script src="../../refund-support.js"></script><script>
+setTimeout(()=>{try{
+ const box=document.querySelector('.refund-support');
+ if(document.querySelector('.page-bar').nextElementSibling!==box)throw Error('Messages are not at top');
+ if(box.querySelector('form').hidden || !box.querySelector('input[type=file]'))throw Error('Reply or attachment controls missing');
+ if(!box.textContent.includes('Staff message:') || !box.textContent.includes('10%'))throw Error('Staff message missing');
+ if(!box.querySelector('select').closest('label').hidden)throw Error('Empty dropdown visible');
+ if(box.textContent.includes('Log out and sign in'))throw Error('Renewal notice still visible');
+ if(box.querySelector('.refund-message script'))throw Error('Unsafe message HTML');
+ if(!marked || scopes.some(id=>id!==99))throw Error('Read marking or recipient filtering failed');
+ document.getElementById('result').textContent='PASS: staff notification displayed with existing client login, recipient filter, read marking, safe text, no empty dropdown';
+}catch(e){document.getElementById('result').textContent='FAIL: '+e.message}},300);
+</script></body></html>

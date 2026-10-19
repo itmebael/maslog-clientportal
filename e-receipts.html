@@ -386,14 +386,14 @@
 
     <main class="content">
       <div class="intro">
-        <p>Showing <strong>approved bookings</strong> only. Tap a receipt to view, print, or share.</p>
+        <p>Showing <strong>approved and cancelled bookings</strong>. Tap a receipt to view, print, or share.</p>
       </div>
 
       <div class="booking-list" id="receiptList"></div>
 
       <div class="empty" id="emptyState">
         <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-        <p>No approved bookings with receipts yet.</p>
+        <p>No approved or cancelled bookings with receipts yet.</p>
       </div>
     </main>
   </div>
@@ -429,8 +429,8 @@
     </a>
   </nav>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="maslog-db.js"></script>
+  <script src="supabase-config.js?v=10"></script>
+  <script src="maslog-db.js?v=11"></script>
   <script>
     (async function loadClientReceiptsFromDatabase() {
       const scannedReceipt = new URLSearchParams(location.hash.slice(1)).get("receipt");
@@ -447,7 +447,7 @@
 
       const requestedReceipt = scannedReceipt || sessionStorage.getItem("maslog_scanned_receipt");
       const bookings = (await MaslogDB.listClientBookings(session.userId)).filter((b) =>
-        b.status === "confirmed" && (!requestedReceipt || String(b.id) === requestedReceipt)
+        ["confirmed", "cancelled"].includes(b.status) && (!requestedReceipt || String(b.id) === requestedReceipt)
       );
       sessionStorage.removeItem("maslog_scanned_receipt");
       if (requestedReceipt && !bookings.length) {
@@ -468,7 +468,7 @@
         card.innerHTML = `
           <div class="booking-top">
             <span class="booking-photo-placeholder">Loading photo...</span>
-            <span class="status">Approved</span>
+            <span class="status">${b.status === "cancelled" ? "Cancelled" : "Approved"}</span>
           </div>
           <div class="booking-body">
             <h2>${b.propertyName || "Maslog Cold Spring Resort"}</h2>

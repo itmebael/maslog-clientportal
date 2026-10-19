@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><div class="phone"><a href="customer-service.html">Customer Service</a></div><pre id="result">RUNNING</pre><script>
+const calls=[];let sent=null,uploaded=null;
+window.MaslogConfig={getSession:()=>({userId:3,role:'client',email:'client@example.test',supportToken:'test-sql-token'}),getSupportIdentity:async()=>({data:{user:{id:'99',email:'client@example.test'}}}),getClient:()=>({
+ auth:{getUser:async()=>({data:{user:{id:'auth-client',email:'client@example.test'}}})},
+ from:table=>({select(){return this},eq(){return this},in(){return this},order:async()=>({data:table==='cancellation_requests'?[{id:1,booking_id:10,reason:'Cannot travel',bookings:{booking_code:'BOOK-10'},confirmed_at:'2026-10-19'}]:[{id:1,request_id:1,sender_id:null,body:'10% is non-refundable. Send your full name, personal information, booking screenshot and valid ID.',created_at:'2026-10-19',is_read:false},{id:2,request_id:1,sender_id:3,body:'My existing reply',created_at:'2026-10-19',is_read:true}]})}),
+ rpc:async(name,args)=>{calls.push(name);if(name==='save_refund_attachment'){uploaded={path:'db:test-attachment',payload:args.payload};return {data:uploaded.path}}if(name==='send_refund_message')sent=args;return {}},
+ storage:{from:()=>({upload:async(path,file)=>{uploaded={path,file};return {}}})}
+})};
+// Keep browser virtual-time tests independent of asynchronous disk IO.
+window.FileReader=class { readAsDataURL(file) { this.result='data:'+file.type+';base64,'+btoa('booking screenshot');queueMicrotask(()=>this.onload()); } };
+window.setInterval=()=>0;Object.defineProperty(document,'hidden',{value:false});
+</script><script src="../../refund-support.js"></script><script>
+setTimeout(async()=>{try {
+ const box=document.querySelector('.refund-support');
+ if(!box)throw Error('Customer inbox missing');
+ if(!box.querySelector('.is-outgoing') || getComputedStyle(box.querySelector('.is-outgoing')).alignSelf!=='flex-end')throw Error('Outgoing chat bubble not aligned right');
+ if(getComputedStyle(box.querySelector('.refund-message:not(.is-outgoing)')).alignSelf!=='flex-start')throw Error('Staff chat bubble not aligned left');
+ if(!box.querySelector('.refund-attach') || box.querySelector('textarea').rows!==1)throw Error('Compact composer missing');
+ if(box.querySelector('[data-verification],[data-send-code],[data-verify-code]'))throw Error('Unexpected email verification controls');
+ if(!box.querySelector('[data-confirm]').hidden)throw Error('Customer can confirm cancellation');
+ if(!box.querySelector('.refund-message').textContent.includes('10%'))throw Error('Refund instructions missing');
+ if(!calls.includes('read_refund_messages'))throw Error('Read acknowledgement missing');
+ if(document.querySelector('.support-dot'))throw Error('Read message still has unread indicator');
+ box.querySelector('textarea').value='My name and contact details';
+ const files=new DataTransfer();files.items.add(new File(['booking screenshot'],'booking.png',{type:'image/png'}));
+ box.querySelector('input[type=file]').files=files.files;
+ box.querySelector('form').dispatchEvent(new Event('submit',{cancelable:true}));
+ await new Promise(r=>setTimeout(r,100));
+ if(sent?.message_text!=='My name and contact details')throw Error('Customer message not sent');
+ if(uploaded?.path!=='db:test-attachment' || uploaded.payload!==btoa('booking screenshot') || sent.file_path!==uploaded.path || sent.file_name!=='booking.png')throw Error('Attachment was not uploaded and sent');
+ if(box.querySelector('textarea').value)throw Error('Sent message not cleared');
+ document.getElementById('result').textContent='PASS: SQL-session client reply and private database attachment, confirmed instructions, read state';
+ }catch(e){document.getElementById('result').textContent='FAIL: '+e.message}},300);
+</script></body></html>

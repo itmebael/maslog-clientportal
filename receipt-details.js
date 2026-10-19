@@ -25,7 +25,7 @@
     const isPaid = booking.payment_status === 'paid';
     document.querySelector('.row.amount span').textContent = isPaid ? 'Total Amount Paid' : 'Total Amount Due';
     document.getElementById('breakdownTotalLabel').textContent = isPaid ? 'Total Amount Paid' : 'Total Amount Due';
-    document.getElementById('receiptStatus').textContent = isPaid ? 'Payment Verified' : 'Payment Pending';
+    document.getElementById('receiptStatus').textContent = booking.booking_status === 'cancelled' ? 'Booking Cancelled' : (isPaid ? 'Payment Verified' : 'Payment Pending');
     document.getElementById('paidOn').textContent = booking.payment_status === 'paid'
       ? 'Payment confirmed' : 'Pending payment verification';
     const list = document.getElementById('receiptLineItems');
@@ -34,6 +34,7 @@
       row.textContent = item.description + ': ' + MaslogDB.formatMoney(item.line_total);
       list.append(row);
     }
-    status.textContent = '';
+    status.textContent = booking.booking_status === 'cancelled'
+      ? 'Cancellation reason: ' + (booking.cancellation_reason || 'Not recorded') : '';
   } catch { status.textContent = 'Receipt breakdown could not load. Please reload to see the payment breakdown.'; }
 })();

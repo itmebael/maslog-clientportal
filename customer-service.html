@@ -45,15 +45,20 @@
 
     <section class="faq" style="margin-top:1rem;">
       <h3>Common Questions</h3>
-      <details><summary>How do I cancel a booking?</summary><p>Contact customer service at least 24 hours before your booking date. Cancellations are subject to our refund policy.</p></details>
+      <details><summary>How do I cancel a booking?</summary><p>Request cancellation from your booking details. Staff will confirm the request and send refund instructions here. A 10% deduction applies to your payment.</p></details>
       <details><summary>What if I miss my booking date?</summary><p id="faqNoShow">10% of your payment will not be refunded if you fail to arrive on your confirmed date without prior notice.</p></details>
       <details><summary>How long does approval take?</summary><p>Online bookings are reviewed by staff within 24 hours. Check My Bookings for status updates.</p></details>
     </section>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js?v=10"></script>
+  <script src="maslog-db.js?v=12"></script>
   <script src="user-app.js"></script>
   <script>
-    const cs = MaslogUser.loadSettings().customerService;
+    (async function loadCustomerService() {
+    const settings = await MaslogUser.loadSettings();
+    const cs = settings.customerService;
     const cards = [
       { icon: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>', title: "Phone", text: `<a href="tel:${cs.phone.replace(/\s/g,"")}">${cs.phone}</a>` },
       { icon: '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>', title: "Email", text: `<a href="mailto:${cs.email}">${cs.email}</a>` },
@@ -65,7 +70,8 @@
         <div class="card-icon"><svg viewBox="0 0 24 24">${c.icon}</svg></div>
         <div><strong>${c.title}</strong><p>${c.text}</p></div>
       </div>`).join("");
-    document.getElementById("faqNoShow").textContent = MaslogUser.loadSettings().agreement;
+    document.getElementById("faqNoShow").textContent = settings.agreement;
+    })().catch(() => { document.getElementById('contactCards').textContent = 'Contact details could not load. Please refresh to retry.'; });
   </script>
 </body>
 </html>
