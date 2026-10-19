@@ -77,6 +77,11 @@
     .staff-chat form{padding:16px 20px}
     .refund-support>[role=alert]{margin:0;padding:0 16px 12px}
     @media(max-width:380px){.refund-support{padding:0}.refund-message{max-width:94%;padding:11px 12px}.refund-messages{padding:16px 12px}.refund-support form{padding:12px;gap:6px}}
+    .cancellation-pending-notice{box-sizing:border-box;min-width:0;margin:0 0 16px;padding:18px 20px;border:1px solid #d8e7dd;border-left:4px solid #27834d;border-radius:16px;background:#f1f8f3;color:#234c35;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+    .cancellation-pending-notice strong{display:block;margin-bottom:6px;font-size:15px;line-height:1.4;color:#173f2c}
+    .cancellation-pending-notice p{margin:0}
+    .phone>.cancellation-pending-notice{margin:16px 1.15rem 24px}
+    @media(max-width:380px){.cancellation-pending-notice{padding:16px;font-size:13px}}
   `;
   document.head.append(style);
   let box;
@@ -311,9 +316,12 @@
         if (pending) {
           document.querySelectorAll('#btnCancel,#btnCancelLate').forEach(b => { b.disabled = true; b.textContent = 'Cancellation requested'; });
           if (!document.getElementById('cancellationPendingNotice')) {
-            const notice = document.createElement('p'); notice.id = 'cancellationPendingNotice'; notice.setAttribute('role', 'status');
-            notice.className = 'refund-support'; notice.textContent = 'Your cancellation request is awaiting staff confirmation. Your booking remains reserved until staff confirms. Refund instructions will appear in Customer Service.';
-            (document.querySelector('.phone') || document.body).append(notice);
+            const notice = document.createElement('section'); notice.id = 'cancellationPendingNotice'; notice.setAttribute('role', 'status');
+            notice.className = 'cancellation-pending-notice';
+            const title = document.createElement('strong'); title.textContent = 'Cancellation request pending';
+            const message = document.createElement('p'); message.textContent = 'Your cancellation request is awaiting staff confirmation. Your booking remains reserved until staff confirms. Refund instructions will appear in Customer Service.';
+            notice.append(title, message);
+            (document.querySelector('main.content') || document.querySelector('.phone') || document.body).append(notice);
           }
         }
       }
