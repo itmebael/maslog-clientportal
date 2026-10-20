@@ -62,7 +62,17 @@
     .legend .g { background: var(--green-mint); border: 1px solid #a5d6a7; }
     .legend .r { background: var(--red-soft); border: 1px solid #ffcdd2; }
     .prop-cards { display: grid; gap: 0.65rem; }
-    .prop-card { display: grid; grid-template-columns: 72px 1fr auto; gap: 0.65rem; align-items: center; padding: 0.75rem; border-radius: 14px; border: 2px solid #e0ebe3; background: #fafcfa; cursor: pointer; transition: 0.15s; }
+    .prop-card { display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 0.65rem; align-items: center; padding: 0.75rem; border-radius: 14px; border: 2px solid #e0ebe3; background: #fafcfa; transition: 0.15s; }
+    .property-checkbox { width:22px;height:22px;margin:0;accent-color:#087443;cursor:pointer; }
+    .property-checkbox:disabled { cursor:not-allowed; }
+    .prop-preview { display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:0.65rem;align-items:center;min-width:0;border:0;padding:0;background:transparent;text-align:left;font:inherit;cursor:pointer; }
+    .prop-preview:disabled { cursor:not-allowed; }
+    .prop-preview:focus-visible, .property-checkbox:focus-visible { outline:3px solid #087443;outline-offset:4px; }
+    @media(max-width:480px) {
+      .prop-preview { grid-template-columns:56px minmax(0,1fr); }
+      .prop-card .prop-preview img { width:56px;height:56px; }
+      .prop-preview .price { grid-column:2; }
+    }
     .prop-card img { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; }
     .prop-card strong { font-size: 0.9rem; color: var(--green-deep); display: block; }
     .prop-card small { font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.15rem; }
@@ -609,15 +619,29 @@
           : unavail
             ? "<small style='color:#c75f5f;font-weight:700;'>Not available</small>"
             : sel
-              ? "<small style='color:var(--green-deep);font-weight:700;'>Selected - select again to remove</small>"
+              ? "<small style='color:var(--green-deep);font-weight:700;'>Selected — uncheck to remove</small>"
               : "<small style='color:#176534;font-weight:700;'>Available</small>";
-        return `<button type="button" class="prop-card${booked ? " booked" : ""}${unavail ? " unavail" : ""}${sel}" data-id="${p.id}" ${blocked ? "disabled" : ""}>
+        return `<div class="prop-card${booked ? " booked" : ""}${unavail ? " unavail" : ""}${sel}">
+          <input type="checkbox" class="property-checkbox" data-id="${p.id}" aria-labelledby="property-name-${p.id}" ${sel ? "checked" : ""} ${blocked ? "disabled" : ""} />
+          <button type="button" class="prop-preview" data-id="${p.id}" aria-label="View property details" ${blocked ? "disabled" : ""}>
           <img src="${thumb}" alt="" />
-          <div><span class="type-tag">${p.type}</span><strong>${p.name}</strong><small>${p.description || ""}</small>${status}</div>
+          <div><span class="type-tag">${p.type}</span><strong id="property-name-${p.id}">${p.name}</strong><small>${p.description || ""}</small>${status}</div>
           <span class="price">${MaslogUser.formatMoney(p.price)}</span>
-        </button>`;
+          </button>
+        </div>`;
       }).join("");
-      wrap.querySelectorAll(".prop-card:not(:disabled)").forEach((btn) => {
+      wrap.querySelectorAll(".property-checkbox").forEach((checkbox) => {
+        checkbox.addEventListener("change", () => {
+          const property = rentals.find((p) => String(p.id) === checkbox.dataset.id);
+          if (!property || isPropertyBlocked(property)) { renderProps(); return; }
+          const id = checkbox.dataset.id;
+          booking.propertyIds = checkbox.checked ? [...new Set([...booking.propertyIds, id])] : booking.propertyIds.filter((value) => value !== id);
+          booking.propertyId = booking.propertyIds[0] || "";
+          renderProps();
+          wrap.querySelector(`.property-checkbox[data-id="${id}"]`)?.focus();
+        });
+      });
+      wrap.querySelectorAll(".prop-preview:not(:disabled)").forEach((btn) => {
         btn.addEventListener("click", () => {
           openPropertyPreview(btn.dataset.id);
         });

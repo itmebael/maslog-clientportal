@@ -248,6 +248,7 @@
       color: #b91c1c;
     }
 
+    .cancellation-reason { margin-top:12px;padding:12px;border-radius:10px;background:#fff1f2;color:#9f1239;font-size:0.85rem;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap; }
     .booking-body h2 {
       font-size: 1.02rem;
       font-weight: 700;
@@ -529,7 +530,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js?v=10"></script>
-  <script src="maslog-db.js?v=11"></script>
+  <script src="maslog-db.js?v=12"></script>
   <script src="user-app.js"></script>
   <script src="booking-gallery.js"></script>
   <script>
@@ -595,8 +596,16 @@
           </div>
           <div class="booking-actions">
             <a class="btn-view" href="${href}">View Details</a>
-            ${["confirmed", "cancelled"].includes(b.status) ? `<a class="btn-receipt" href="${receiptHref}">E-Receipt</a>` : '<span class="btn-receipt">Awaiting</span>'}
+            ${["confirmed", "completed", "cancelled"].includes(b.status) ? `<a class="btn-receipt" href="${receiptHref}">E-Receipt</a>` : '<span class="btn-receipt">Awaiting</span>'}
           </div>`;
+        if (["cancelled", "canceled", "rejected"].includes(b.status)) {
+          const reason = document.createElement("p");
+          reason.className = "cancellation-reason";
+          const label = document.createElement("strong");
+          label.textContent = "Cancellation reason: ";
+          reason.append(label, document.createTextNode(b.cancellationReason || "No reason recorded."));
+          card.querySelector(".booking-body").append(reason);
+        }
         list.appendChild(card);
       });
 

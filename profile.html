@@ -105,14 +105,29 @@
     <a class="nav-item active" href="profile.html" aria-current="page"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Profile</a>
   </nav>
 
+  <dialog id="logoutConfirmation" aria-labelledby="logoutTitle" style="margin:auto;width:min(360px,calc(100% - 32px));box-sizing:border-box;border:0;border-radius:20px;padding:24px;color:#064e3b;">
+    <h2 id="logoutTitle">Log out?</h2>
+    <p>Are you sure you want to log out?</p>
+    <form method="dialog" style="display:flex;gap:12px;margin-top:24px;">
+      <button class="btn btn-ghost" value="cancel" autofocus>Cancel</button>
+      <button class="btn" value="confirm" style="background:#064e3b;color:white;">Log Out</button>
+    </form>
+  </dialog>
+  <style>#logoutConfirmation::backdrop { background:rgba(0,30,20,.5);backdrop-filter:blur(3px); }</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js?v=10"></script>
   <script src="maslog-db.js?v=11"></script>
   <script src="user-app.js"></script>
   <script>
-    document.getElementById("logoutBtn").addEventListener("click", async () => {
+    const logoutConfirmation = document.getElementById("logoutConfirmation");
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      logoutConfirmation.returnValue = "";
+      logoutConfirmation.showModal();
+    });
+    logoutConfirmation.addEventListener("close", async () => {
+      if (logoutConfirmation.returnValue !== "confirm") return;
       await MaslogDB.logout();
-      location.href = "index.html";
+      location.replace("index.html");
     });
 
     (async function loadClientProfileFromDatabase() {

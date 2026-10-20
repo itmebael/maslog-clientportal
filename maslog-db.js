@@ -1266,6 +1266,12 @@
       dbId: b.id,
       id: b.booking_code,
       status: b.booking_status,
+      cancellationReason: b.cancellation_reason || b.cancel_reason || b.reject_reason || (() => {
+        const notes = String(b.notes || "");
+        const entries = [...notes.matchAll(/\[(?:cancelled|rejected|no_show) by staff [^\]]+\]\s*/g)];
+        const last = entries[entries.length - 1];
+        return last ? notes.slice(last.index + last[0].length).trim() : "";
+      })(),
       date: b.booking_date,
       propertyName: b.property_name,
       propertyIds: [...new Set([...(b.property_ids || []), b.property_id].filter(Boolean).map(String))],
