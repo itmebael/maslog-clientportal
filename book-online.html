@@ -309,6 +309,7 @@
       </div>
     </article>
   </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js?v=11"></script>
   <script src="maslog-db.js?v=11"></script>
@@ -1016,6 +1017,7 @@
       submittingBooking = true;
       btn.disabled = true;
       btn.textContent = "Submitting...";
+      document.getElementById("bookingSubmitError")?.remove();
       try {
         await refreshBookedProperties();
         if (!props.length || props.some(isPropertyBlocked)) {
@@ -1051,7 +1053,17 @@
           `Booking ${id} submitted (${booking.payment === "gcash" ? "GCash" : "Cash"}). Pending staff approval.`;
         goStep(5);
       } catch (err) {
-        showToast(err.message || "Failed to submit booking");
+        console.error("Booking submission failed", err);
+        const message = [err.message || "Failed to submit booking", err.details, err.hint].filter(Boolean).join(" ");
+        let errorMessage = document.getElementById("bookingSubmitError");
+        if (!errorMessage) {
+          errorMessage = document.createElement("p");
+          errorMessage.id = "bookingSubmitError";
+          errorMessage.setAttribute("role", "alert");
+          btn.parentElement.before(errorMessage);
+        }
+        errorMessage.textContent = message;
+        showToast(message);
       } finally {
         submittingBooking = false;
         btn.textContent = "Confirm Booking";
