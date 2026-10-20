@@ -1,7 +1,12 @@
 -- Run once on an existing installation after the availability/release migrations.
 -- Replace retired service logic while preserving property availability and all
 -- historical bookings, receipt line items, amounts, catalog tables and columns.
+-- Run this whole file in the Supabase SQL Editor. Publishing it to GitHub
+-- does not update the database. The deleted partnership table is not needed.
 BEGIN;
+-- Replace functions in the application's schema even when the SQL Editor's
+-- session has a different search_path.
+SET LOCAL search_path = public, pg_catalog;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS property_ids BIGINT[];
 CREATE OR REPLACE FUNCTION validate_client_resources() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public AS $$
@@ -84,3 +89,21 @@ END $$;
 GRANT EXECUTE ON FUNCTION create_reserved_walk_in(JSONB) TO anon, authenticated;
 DROP FUNCTION IF EXISTS public.create_partnership_addon(BIGINT,BIGINT,BIGINT,TEXT,INTEGER,INTEGER,NUMERIC);
 COMMIT;
+
+-- Find any additional legacy trigger functions installed outside these
+-- migrations. Do not drop unknown triggers: they may enforce booking rules.
+-- No rows means there are no direct partnership-table references in the
+-- triggers on these booking/payment tables. If rows appear, their definitions
+-- identify the remaining code that must be updated before retrying a booking.
+SELECT c.relname AS table_name, t.tgname AS trigger_name,
+       p.oid::regprocedure AS function_name,
+       pg_get_functiondef(p.oid) AS function_definition
+FROM pg_trigger t
+JOIN pg_class c ON c.oid = t.tgrelid
+JOIN pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_proc p ON p.oid = t.tgfoid
+WHERE n.nspname = 'public'
+  AND c.relname IN ('bookings', 'booking_line_items', 'booking_guest_details',
+                   'walk_in_transactions', 'walk_in_items', 'receipts')
+  AND NOT t.tgisinternal
+  AND p.prosrc ILIKE '%partnership_fees%';
