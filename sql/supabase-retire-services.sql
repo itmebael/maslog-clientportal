@@ -8,6 +8,27 @@ BEGIN;
 -- Replace functions in the application's schema even when the SQL Editor's
 -- session has a different search_path.
 SET LOCAL search_path = public, pg_catalog;
+-- Confirmed leftover from the live database: remove its triggers first so
+-- the obsolete function can be dropped without CASCADE.
+DO $$
+DECLARE retired_trigger RECORD;
+BEGIN
+ FOR retired_trigger IN
+  SELECT ns.nspname, c.relname, t.tgname
+  FROM pg_trigger t
+  JOIN pg_proc p ON p.oid = t.tgfoid
+  JOIN pg_namespace fn ON fn.oid = p.pronamespace
+  JOIN pg_class c ON c.oid = t.tgrelid
+  JOIN pg_namespace ns ON ns.oid = c.relnamespace
+  WHERE fn.nspname = 'public'
+    AND p.proname = 'check_partnership_operating_hours'
+    AND NOT t.tgisinternal
+ LOOP
+  EXECUTE format('DROP TRIGGER %I ON %I.%I',
+                 retired_trigger.tgname, retired_trigger.nspname, retired_trigger.relname);
+ END LOOP;
+END $$;
+DROP FUNCTION IF EXISTS public.check_partnership_operating_hours() RESTRICT;
 -- Remove legacy booking triggers even if they were installed under different
 -- names. Their PL/pgSQL declarations can reference the deleted table's row type
 -- and fail before any IF condition can skip the retired partnership logic.
