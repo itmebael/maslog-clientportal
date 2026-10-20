@@ -13,7 +13,7 @@
     }
     global.__maslogSupabase = global.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
       global: {
-        fetch: (input, init = {}) => {
+        fetch: async (input, init = {}) => {
           const requestUrl = typeof input === 'string' ? input : input.url || input.href;
           const headers = new Headers(typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined);
           new Headers(init.headers).forEach((value, key) => headers.set(key, value));
@@ -23,7 +23,23 @@
             if (token) headers.set('x-portal-session', token);
             else headers.delete('x-portal-session');
           } else headers.delete('x-portal-session');
-          return global.fetch(input, { ...init, headers });
+          const controller = new AbortController();
+          const signal = init.signal || (typeof Request !== 'undefined' && input instanceof Request ? input.signal : null);
+          const abort = () => controller.abort(signal.reason);
+          if (signal?.aborted) abort();
+          else signal?.addEventListener('abort', abort, { once: true });
+          const timeout = setTimeout(() => controller.abort(new Error('The connection timed out. Check My Bookings before submitting again.')), 30000);
+          try {
+            const response = await global.fetch(input, { ...init, headers, signal: controller.signal });
+            // Keep the timeout active while the response body downloads, too.
+            const body = await response.arrayBuffer();
+            return new Response(response.status === 204 || response.status === 205 || response.status === 304 ? null : body, {
+              status: response.status, statusText: response.statusText, headers: response.headers,
+            });
+          } finally {
+            clearTimeout(timeout);
+            signal?.removeEventListener('abort', abort);
+          }
         },
       },
       auth: {
