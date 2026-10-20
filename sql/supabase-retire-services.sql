@@ -1,6 +1,7 @@
 -- Run once on an existing installation after the availability/release migrations.
 -- Replace retired service logic while preserving property availability and all
--- historical bookings, receipt line items, amounts, catalog tables and columns.
+-- historical bookings, receipt line items, amounts and property catalog data.
+-- Retired partnership columns and their stored values are removed from bookings.
 -- Run this whole file in the Supabase SQL Editor. Publishing it to GitHub
 -- does not update the database. The deleted partnership table is not needed.
 BEGIN;
@@ -21,7 +22,7 @@ BEGIN
   JOIN pg_proc p ON p.oid = t.tgfoid
   WHERE t.tgrelid = 'public.bookings'::regclass
     AND NOT t.tgisinternal
-    AND p.prosrc ILIKE '%partnership_fees%'
+    AND p.prosrc ~* '\m(partnership_fees|include_partner|partnership_id|partnership_released|partner_rate_type|partner_start_hour|partner_hours)\M'
  LOOP
   EXECUTE format('DROP TRIGGER %I ON public.bookings', legacy_trigger.tgname);
  END LOOP;
@@ -107,6 +108,20 @@ BEGIN
 END $$;
 GRANT EXECUTE ON FUNCTION create_reserved_walk_in(JSONB) TO anon, authenticated;
 DROP FUNCTION IF EXISTS public.create_partnership_addon(BIGINT,BIGINT,BIGINT,TEXT,INTEGER,INTEGER,NUMERIC);
+
+-- Property-only replacements are installed above before removing these fields.
+-- RESTRICT is intentional: an unexpected view/policy dependency stops the
+-- transaction rather than silently deleting other database objects.
+ALTER TABLE public.bookings
+ DROP COLUMN IF EXISTS include_partner RESTRICT,
+ DROP COLUMN IF EXISTS partnership_id RESTRICT,
+ DROP COLUMN IF EXISTS partnership_released RESTRICT,
+ DROP COLUMN IF EXISTS partner_rate_type RESTRICT,
+ DROP COLUMN IF EXISTS partner_start_hour RESTRICT,
+ DROP COLUMN IF EXISTS partner_hours RESTRICT;
+DELETE FROM public.resource_reservations
+ WHERE booking_id IS NOT NULL AND resource_key LIKE 'partnership:%';
+NOTIFY pgrst, 'reload schema';
 COMMIT;
 
 -- Find any additional legacy trigger functions installed outside these
