@@ -7,6 +7,25 @@ BEGIN;
 -- Replace functions in the application's schema even when the SQL Editor's
 -- session has a different search_path.
 SET LOCAL search_path = public, pg_catalog;
+-- Remove legacy booking triggers even if they were installed under different
+-- names. Their PL/pgSQL declarations can reference the deleted table's row type
+-- and fail before any IF condition can skip the retired partnership logic.
+-- Only triggers directly referencing that table are removed; no CASCADE and
+-- no booking, payment or receipt records are deleted.
+DO $$
+DECLARE legacy_trigger RECORD;
+BEGIN
+ FOR legacy_trigger IN
+  SELECT t.tgname
+  FROM pg_trigger t
+  JOIN pg_proc p ON p.oid = t.tgfoid
+  WHERE t.tgrelid = 'public.bookings'::regclass
+    AND NOT t.tgisinternal
+    AND p.prosrc ILIKE '%partnership_fees%'
+ LOOP
+  EXECUTE format('DROP TRIGGER %I ON public.bookings', legacy_trigger.tgname);
+ END LOOP;
+END $$;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS property_ids BIGINT[];
 CREATE OR REPLACE FUNCTION validate_client_resources() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public AS $$
