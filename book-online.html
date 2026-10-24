@@ -168,6 +168,7 @@
     @media (min-width: 431px) { body { padding: 1rem 0; background: #e8eee9; } .phone { border-radius: 28px; box-shadow: 0 20px 50px rgba(13,59,46,0.12); background: var(--bg); } }
   </style>
   <link rel="stylesheet" href="client-ui.css" />
+  <script src="input-capitalization.js?v=2" defer></script>
 </head>
 <body>
   <div class="phone">
@@ -220,6 +221,7 @@
       <div class="card">
         <h2>Entrance — How Many Persons?</h2>
         <div id="entranceRows"></div>
+        <p id="visitorCountStatus" role="status" aria-live="polite" style="margin-top:0.75rem;color:var(--text-muted);"></p>
         <div class="guest-details" id="guestDetails"></div>
       </div>
       <div class="btn-row">
@@ -586,7 +588,7 @@
     bookingReady = true;
     document.getElementById("nextDate").disabled = !booking.date;
     document.getElementById("nextDate").addEventListener("click", async () => {
-      try { await MaslogDB.assertVisitorCapacity(booking.date, 1); }
+      try { await checkGroupCapacity(); }
       catch (error) { showToast(error.message); return; }
       if (!verified) {
         showToast("Account must be verified before booking");
@@ -649,6 +651,8 @@
     }
     refreshPropertyCards = renderProps;
     document.getElementById("nextProps").addEventListener("click", async () => {
+      try { await checkGroupCapacity(); }
+      catch (error) { showToast(error.message); return; }
       await refreshBookedProperties();
       renderProps();
       if (document.getElementById("nextProps").disabled) {
@@ -800,12 +804,61 @@
       });
     }
 
+    let visitorCapacity = null;
+    let visitorCapacityDate = "";
+    function groupSize() {
+      return Object.values(booking.entrance).reduce((sum, count) => sum + Number(count), 0);
+    }
+    function remainingVisitors() {
+      return visitorCapacityDate === booking.date && visitorCapacity
+        ? Math.max(0, Number(visitorCapacity.remaining)) : 0;
+    }
+    function updateVisitorControls() {
+      const remaining = remainingVisitors();
+      const total = groupSize();
+      const invalidCount = Object.entries(booking.entrance).some(([key, count]) =>
+        !Number.isSafeInteger(count) || count < (key === "adult" ? 1 : 0));
+      if (invalidCount) {
+        document.getElementById("visitorCountStatus").textContent = "Enter a whole-number visitor count. At least one adult is required.";
+        document.getElementById("nextEntrance").disabled = true;
+        return;
+      }
+      document.getElementById("visitorCountStatus").textContent =
+        `${remaining} visitor spaces remaining for this date. Your group: ${total}.` +
+        (total > remaining ? " Choose fewer visitors or another date." : "");
+      document.querySelectorAll(".counter").forEach(row => {
+        const key = row.dataset.key;
+        const count = booking.entrance[key];
+        const maximum = Math.max(0, remaining - (total - count));
+        row.querySelector("input").max = maximum;
+        row.querySelector('[data-d="1"]').disabled = count >= maximum;
+        row.querySelector('[data-d="-1"]').disabled = count <= (key === "adult" ? 1 : 0);
+      });
+      document.getElementById("nextEntrance").disabled = total > remaining;
+    }
+    async function checkGroupCapacity() {
+      const date = booking.date;
+      visitorCapacity = null;
+      const capacity = await MaslogDB.getVisitorCapacity(date);
+      if (date !== booking.date) throw new Error("The booking date changed. Please try again.");
+      visitorCapacity = capacity;
+      visitorCapacityDate = date;
+      updateVisitorControls();
+      if (Object.entries(booking.entrance).some(([key, count]) =>
+          !Number.isSafeInteger(count) || count < (key === "adult" ? 1 : 0))) {
+        throw new Error("Enter valid whole-number visitor counts before continuing.");
+      }
+      if (groupSize() > remainingVisitors()) {
+        throw new Error(`Only ${remainingVisitors()} visitor spaces remain for this date. Choose fewer visitors or another date.`);
+      }
+    }
+
     document.getElementById("entranceRows").innerHTML = entranceTypes.map((t) => `
       <div class="counter-row">
         <span>${t.label}<small>${MaslogUser.formatMoney(t.price)} each</small></span>
         <div class="counter" data-key="${t.key}">
           <button type="button" data-d="-1">−</button>
-          <input type="number" min="${t.key === "adult" ? 1 : 0}" max="99" value="${booking.entrance[t.key]}" aria-label="Number of ${t.label} guests" />
+          <input type="number" min="${t.key === "adult" ? 1 : 0}" step="1" value="${booking.entrance[t.key]}" aria-label="Number of ${t.label} guests" />
           <button type="button" data-d="1">+</button>
         </div>
       </div>`).join("");
@@ -814,21 +867,27 @@
       const input = row.querySelector("input");
       const minimum = key === "adult" ? 1 : 0;
       const updateCount = (value) => {
-        const parsed = Number.parseInt(value, 10);
-        booking.entrance[key] = Math.min(99, Math.max(minimum, Number.isFinite(parsed) ? parsed : minimum));
-        input.value = booking.entrance[key];
-        renderGuestDetails();
+        const parsed = String(value).trim() === "" ? NaN : Number(value);
+        booking.entrance[key] = parsed;
+        input.value = value;
+        updateVisitorControls();
+        if (!document.getElementById("nextEntrance").disabled) renderGuestDetails();
       };
       row.querySelectorAll("button").forEach((b) => {
         b.addEventListener("click", () => {
           const d = +b.dataset.d;
-          updateCount(booking.entrance[key] + d);
+          const current = Number.isFinite(booking.entrance[key]) ? booking.entrance[key] : minimum;
+          updateCount(Math.max(minimum, current + d));
         });
       });
+      input.addEventListener("input", () => updateCount(input.value));
       input.addEventListener("change", () => updateCount(input.value));
     });
     renderGuestDetails();
     document.getElementById("nextEntrance").addEventListener("click", async () => {
+      try { await checkGroupCapacity(); }
+      catch (error) { showToast(error.message); return; }
+      renderGuestDetails();
       const missingDiscountId = booking.guestDetails.senior.some((guest) => !guest.idData);
       if (missingDiscountId) {
         showToast("Upload an ID for every senior/PWD guest");
@@ -1028,7 +1087,11 @@
       updatePaymentButton();
     });
 
-    document.getElementById("nextSummary").addEventListener("click", () => goStep(4));
+    document.getElementById("nextSummary").addEventListener("click", async () => {
+      try { await checkGroupCapacity(); }
+      catch (error) { showToast(error.message); return; }
+      goStep(4);
+    });
 
     document.getElementById("confirmPay").addEventListener("click", async () => {
       if (submittingBooking) return;
@@ -1097,6 +1160,10 @@
 
     async function updateVisibleAvailability() {
       if (!booking.date || submittingBooking) return;
+      if (step === 2) {
+        try { await checkGroupCapacity(); }
+        catch (error) { document.getElementById("visitorCountStatus").textContent = error.message; }
+      }
       await refreshBookedProperties();
       if (step === 1) renderProps();
     }

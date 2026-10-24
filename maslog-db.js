@@ -1412,7 +1412,14 @@
     if (!bookingCode || !Number.isFinite(userId)) throw new Error("Please sign in as a client first");
 
     const { error } = await sb().rpc('request_booking_cancellation', { code: bookingCode, reason_text: reason });
-    if (error) throw error;
+    if (error) {
+      if (/sign in again before requesting cancellation/i.test(error.message || "")) {
+        const sessionError = new Error("Your session expired. Enter your password below to confirm your cancellation request.");
+        sessionError.code = "PORTAL_SESSION_EXPIRED";
+        throw sessionError;
+      }
+      throw error;
+    }
     return true;
   };
 

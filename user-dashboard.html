@@ -153,6 +153,8 @@
     }
 
     .notif-head h2 {
+      margin: 0;
+      flex: 1;
       font-size: 0.92rem;
       font-weight: 700;
       color: var(--green-deep);
@@ -169,6 +171,25 @@
     .notif-head button:hover {
       background: var(--green-mint);
     }
+
+    .notif-head { gap: 0.5rem; flex-shrink: 0; }
+    .notif-head #closeNotifications {
+      display: grid;
+      place-items: center;
+      flex: 0 0 32px;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: #f2f7f4;
+      color: #365747;
+      font: 24px/1 Arial, sans-serif;
+      cursor: pointer;
+    }
+    .notif-head #closeNotifications:hover { background: #e2eee6; }
+    .notif-head button:focus-visible { outline: 2px solid var(--green-mid); outline-offset: 2px; }
+    .notif-list { min-height: 0; overscroll-behavior: contain; }
 
     .notif-list {
       overflow-y: auto;
@@ -626,6 +647,7 @@
     }
   </style>
   <link rel="stylesheet" href="client-ui.css" />
+  <script src="input-capitalization.js?v=2" defer></script>
 </head>
 <body>
   <div class="phone">
@@ -647,6 +669,7 @@
           <div class="notif-head">
             <h2>Notifications</h2>
             <button type="button" id="markAllRead">Mark all read</button>
+            <button type="button" id="closeNotifications" aria-label="Close notifications">&times;</button>
           </div>
           <div class="notif-tools">
             <label><input type="checkbox" id="selectAllNotifications" /> Select all</label>
@@ -941,7 +964,10 @@
       e.stopPropagation();
     });
 
-    notifBackdrop.addEventListener("click", () => setNotifOpen(false));
+    document.getElementById("closeNotifications").addEventListener("click", () => {
+      setNotifOpen(false);
+      bellBtn.focus();
+    });
 
     async function runNotificationAction(action) {
       if (notificationAction) return;
