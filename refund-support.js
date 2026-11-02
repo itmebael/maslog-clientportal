@@ -318,8 +318,8 @@
           if (!document.getElementById('cancellationPendingNotice')) {
             const notice = document.createElement('section'); notice.id = 'cancellationPendingNotice'; notice.setAttribute('role', 'status');
             notice.className = 'cancellation-pending-notice';
-            const title = document.createElement('strong'); title.textContent = 'Cancellation request pending';
-            const message = document.createElement('p'); message.textContent = 'Your cancellation request is awaiting staff confirmation. Your booking remains reserved until staff confirms. Refund instructions will appear in Customer Service.';
+            const title = document.createElement('strong'); title.textContent = 'Booking cancelled';
+            const message = document.createElement('p'); message.textContent = 'Your booking is cancelled. Staff confirmation for refund assistance is pending. Refund instructions will appear in Customer Service.';
             notice.append(title, message);
             (document.querySelector('main.content') || document.querySelector('.phone') || document.body).append(notice);
           }
@@ -358,3 +358,4 @@
   setInterval(() => { if (!busy) refresh(); }, 15000);
   document.addEventListener('visibilitychange', () => { if (!busy) refresh(); });
 })();
+
