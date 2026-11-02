@@ -924,7 +924,7 @@
           cancellationPassword.disabled = true;
         }
         await MaslogDB.cancelClientBooking(id, reason);
-        alert('Cancellation requested. Staff will confirm it and send refund instructions in Customer Service.');
+        alert('Booking cancelled. Staff will confirm refund assistance and send instructions in Customer Service.');
         location.href = "my-bookings.html";
       } catch (err) {
         if (err.code === "PORTAL_SESSION_EXPIRED") {
@@ -986,3 +986,4 @@
   <script src="booking-notifications.js" defer></script>
 </body>
 </html>
+
