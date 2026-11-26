@@ -1407,19 +1407,15 @@
   db.cancelClientBooking = async function (bookingCode, reason) {
     reason = String(reason || "").trim();
     if (!reason || reason.length > 1000) throw new Error("Enter a cancellation reason (up to 1,000 characters).");
-    const session = MaslogConfig.getSession();
-    const userId = Number(session?.userId);
-    if (!bookingCode || !Number.isFinite(userId)) throw new Error("Please sign in as a client first");
+    if (!bookingCode) throw new Error("Booking unavailable");
 
     const { error } = await sb().rpc('request_booking_cancellation', { code: bookingCode, reason_text: reason });
-    if (error) {
-      if (/sign in again before requesting cancellation/i.test(error.message || "")) {
-        const sessionError = new Error("Your session expired. Enter your password below to confirm your cancellation request.");
-        sessionError.code = "PORTAL_SESSION_EXPIRED";
-        throw sessionError;
-      }
-      throw error;
+    if (error && /sign in again before requesting cancellation/i.test(error.message || "")) {
+      const sessionError = new Error("Sign in again to submit your cancellation request.");
+      sessionError.code = "PORTAL_SESSION_EXPIRED";
+      throw sessionError;
     }
+    if (error) throw error;
     return true;
   };
 
@@ -1775,7 +1771,7 @@
 (function () {
   function loadRefundSupport() {
     const script = document.createElement('script');
-    script.src = 'refund-support.js?v=11';
+    script.src = 'refund-support.js?v=13';
     document.body.append(script);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadRefundSupport);

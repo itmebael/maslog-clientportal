@@ -254,16 +254,27 @@
     }
   }
   let refreshing = false;
-  async function showStaffNotices() {
+  function appendStaffNotices(select) {
+    for (const notice of notices) {
+      const option = document.createElement('option');
+      option.value = `notice:${notice.id}`;
+      option.textContent = notice.title;
+      select.append(option);
+    }
+  }
+  async function showStaffNotices({ rebuildOptions = false } = {}) {
     updateBadges();
     if (!box) return;
     box.hidden = notices.length === 0;
     if (!notices.length) return;
     if (!notices.some(n => `notice:${n.id}` === active)) active = `notice:${notices[0].id}`;
-    const select = box.querySelector('select');select.replaceChildren();
-    for (const notice of notices) { const option = document.createElement('option');option.value = `notice:${notice.id}`;option.textContent = notice.title;select.append(option); }
-    select.value = active;
-    select.closest('label').hidden = notices.length < 2;
+    if (rebuildOptions) {
+      const select = box.querySelector('select');
+      select.replaceChildren();
+      appendStaffNotices(select);
+      select.value = active;
+      select.closest('label').hidden = notices.length < 2;
+    }
     box.querySelector('form').hidden = false;
     box.querySelector('[data-confirm]').hidden = true;
     box.querySelector('[data-reason]').textContent = '';
@@ -288,16 +299,21 @@
     if (refreshing || document.hidden) return;
     refreshing = true;
     try {
+      let noticeError;
       if (!staff) {
         const result = await db.from('notifications').select('id,title,message,is_read,created_at')
           .eq('user_id', session.userId).eq('notif_type', 'booking').order('created_at', { ascending: false });
-        if (result.error) throw result.error;
-        notices = (result.data || []).filter(n => /^Cancellation confirmed/i.test(String(n.title || '')));
+        noticeError = result.error;
+        if (!noticeError) notices = (result.data || []).filter(n => /^Cancellation confirmed/i.test(String(n.title || '')));
         updateBadges();
       }
       const auth = await messagingIdentity();
+      if (auth.error && !['AuthSessionMissingError', 'session_not_found'].includes(auth.error.name) && auth.error.code !== 'session_not_found') throw auth.error;
       if (!auth.data?.user || auth.data.user.email?.toLowerCase() !== session.email?.toLowerCase()) {
-        if (!staff) { await showStaffNotices();return; }
+        if (!staff) {
+          if (noticeError && !notices.length) throw noticeError;
+          await showStaffNotices({ rebuildOptions: true });return;
+        }
         if (box) {
           if (staff) box.hidden = true;
           box.querySelector('form').hidden = true;
@@ -309,10 +325,10 @@
       }
       const result = await db.from('cancellation_requests').select('*,bookings(booking_code)').order('created_at', { ascending: false });
       if (result.error) throw result.error;
-      requests = result.data || [];
+      let nextRequests = result.data || [];
       if (!staff && page === 'booking-detail.html') {
         const code = new URLSearchParams(location.search).get('id');
-        const pending = requests.find(r => r.bookings?.booking_code === code && !r.confirmed_at);
+        const pending = nextRequests.find(r => r.bookings?.booking_code === code && !r.confirmed_at);
         if (pending) {
           document.querySelectorAll('#btnCancel,#btnCancelLate').forEach(b => { b.disabled = true; b.textContent = 'Cancellation requested'; });
           if (!document.getElementById('cancellationPendingNotice')) {
@@ -325,16 +341,17 @@
           }
         }
       }
-      if (!staff && showInbox) requests = requests.filter(r => !!r.confirmed_at);
-      const resultMessages = requests.length ? await db.from('refund_messages').select('*').in('request_id', requests.map(r => r.id)).order('created_at') : { data: [] };
+      if (!staff && showInbox) nextRequests = nextRequests.filter(r => !!r.confirmed_at);
+      const resultMessages = nextRequests.length ? await db.from('refund_messages').select('*').in('request_id', nextRequests.map(r => r.id)).order('created_at') : { data: [] };
       if (resultMessages.error) throw resultMessages.error;
+      if (noticeError && !nextRequests.length && !notices.length) throw noticeError;
+      requests = nextRequests;
       messages = resultMessages.data || [];
       updateBadges();
       if (staff && showInbox) window.dispatchEvent(new CustomEvent('maslog:refund-data', { detail: { requests } }));
       if (box) {
-        if (!staff && !requests.length) { await showStaffNotices();return; }
+        if (!staff && !requests.length) { await showStaffNotices({ rebuildOptions: true });return; }
         if (!staff) { box.hidden = false;box.querySelector('h2').textContent = 'Messages from Maslog staff'; }
-        if (!staff) box.querySelector('select').closest('label').hidden = requests.length < 2;
         if (pendingOpen && requests.some(r => String(r.id) === pendingOpen)) {
           active = pendingOpen;pendingOpen = null;box.hidden = false;
           const opened = requests.find(r => String(r.id) === active);
@@ -343,19 +360,29 @@
         }
         const select = box.querySelector('select'); select.replaceChildren();
         requests.forEach(r => { const o = document.createElement('option'); o.value = r.id; o.textContent = `${r.bookings?.booking_code || r.booking_id} · ${r.confirmed_at ? 'Refund conversation' : 'Cancellation requested'}${messages.some(m => m.request_id === r.id && incoming(m)) ? ' · New message' : ''}`; select.append(o); });
-        if (!requests.some(r => String(r.id) === String(active))) active = !staff && requests[0] ? String(requests[0].id) : null;
+        if (!staff) {
+          appendStaffNotices(select);
+          select.closest('label').hidden = select.options.length < 2;
+        }
+        const selectedNotice = !staff && notices.some(n => `notice:${n.id}` === active);
+        if (!selectedNotice && !requests.some(r => String(r.id) === String(active))) active = !staff && requests[0] ? String(requests[0].id) : null;
         if (staff && !active) box.hidden = true;
         select.value = active || '';
         box.querySelector('[data-summary]').textContent = requests.length > 1 ? 'Select a booking to view your conversation.' : 'Customer Service · Cancellation and refund assistance';
-        await renderConversation();
+        if (selectedNotice) await showStaffNotices();
+        else await renderConversation();
       }
     } catch (e) {
-      if (!staff && notices.length) { await showStaffNotices();return; }
-      if (box) box.querySelector('[role=alert]').textContent = `Could not load support: ${e.message || 'Please retry.'}`;
+      if (!staff && notices.length && !requests.length) await showStaffNotices({ rebuildOptions: true });
+      if (box && !staff) {
+        box.hidden = false;
+        box.querySelector('[data-summary]').textContent = /fetch|network|timed out/i.test(e.message || '')
+          ? 'Could not connect to Customer Service. We’ll retry automatically.'
+          : `Could not load messages: ${e.message || 'Please retry.'}`;
+      } else if (box) box.querySelector('[role=alert]').textContent = `Could not load support: ${e.message || 'Please retry.'}`;
     } finally { refreshing = false; }
   }
   refresh();
   setInterval(() => { if (!busy) refresh(); }, 15000);
   document.addEventListener('visibilitychange', () => { if (!busy) refresh(); });
 })();
-

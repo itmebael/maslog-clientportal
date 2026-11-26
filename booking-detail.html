@@ -70,14 +70,6 @@
     }
     .cancellation-dialog textarea:focus-visible { outline: 2px solid var(--green-mid); outline-offset: 2px; }
     .cancellation-dialog #cancellationError { color: var(--cancelled); font-size: .85rem; margin-top: 10px; }
-    .cancellation-reauth { margin-top:16px; }
-    .cancellation-reauth[hidden] { display:none; }
-    .cancellation-password-control { display:flex; align-items:center; margin-top:8px; border:1px solid #d6e4db; border-radius:10px; background:#f7faf8; overflow:hidden; }
-    .cancellation-password-control input { width:100%; min-width:0; min-height:44px; padding:12px; border:0; background:transparent; font:inherit; color:inherit; }
-    .cancellation-password-control button { flex:0 0 44px; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; background:transparent; color:var(--green-deep); cursor:pointer; }
-    .cancellation-password-control svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; }
-    .cancellation-password-control [hidden] { display:none; }
-    .cancellation-password-control:focus-within { outline:2px solid var(--green-mid); outline-offset:2px; }
     .cancellation-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
     .cancellation-actions button { flex: 1 1 150px; min-height: 46px; padding: 12px; border-radius: 12px; font-size: .9rem; font-weight: 600; }
     .cancellation-actions #keepBooking { border: 1px solid #c6d9cd; color: var(--green-deep); background: var(--white); }
@@ -719,7 +711,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js?v=10"></script>
-  <script src="maslog-db.js?v=12"></script>
+  <script src="maslog-db.js?v=13"></script>
   <script>
     const params = new URLSearchParams(location.search);
     const status = (params.get("status") || "pending").toLowerCase();
@@ -863,41 +855,18 @@
       <p class="cancellation-description" id="cancellationDescription">Please tell us why you are cancelling. Staff will review and confirm your cancellation request.</p>
       <label for="cancellationReason">Reason for Cancellation</label>
       <textarea id="cancellationReason" required maxlength="1000" rows="4" placeholder="Enter your reason" autofocus></textarea>
-      <div class="cancellation-reauth" id="cancellationReauth" hidden>
-        <label for="cancellationPassword">Confirm your password</label>
-        <div class="cancellation-password-control">
-          <input id="cancellationPassword" name="cancellationPassword" type="password" autocomplete="current-password" disabled />
-          <button type="button" id="toggleCancellationPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="eye-slash" d="M3 3l18 18"/></svg></button>
-        </div>
-      </div>
       <p id="cancellationError" role="alert"></p>
+      <a id="cancellationSignIn" href="index.html" hidden>Sign in</a>
       <div class="cancellation-actions"><button type="button" id="keepBooking">Keep Booking</button>
       <button type="submit" id="confirmCancellation">Confirm Cancellation</button></div>
     </form>`;
     document.body.append(cancellationDialog);
-    const cancellationPassword = document.getElementById("cancellationPassword");
-    const cancellationReauth = document.getElementById("cancellationReauth");
-    const passwordToggle = document.getElementById("toggleCancellationPassword");
-    function hideCancellationPassword() {
-      cancellationPassword.type = "password";
-      passwordToggle.setAttribute("aria-label", "Show password");
-      passwordToggle.setAttribute("aria-pressed", "false");
-      passwordToggle.querySelector(".eye-slash").removeAttribute("hidden");
-    }
-    passwordToggle.addEventListener("click", () => {
-      const visible = cancellationPassword.type === "password";
-      cancellationPassword.type = visible ? "text" : "password";
-      passwordToggle.setAttribute("aria-label", visible ? "Hide password" : "Show password");
-      passwordToggle.setAttribute("aria-pressed", String(visible));
-      passwordToggle.querySelector(".eye-slash").toggleAttribute("hidden", visible);
-    });
-    cancellationDialog.addEventListener("close", () => {
-      cancellationPassword.value = "";
-      hideCancellationPassword();
-    });
+    const cancellationSignIn = document.getElementById("cancellationSignIn");
+    cancellationSignIn.addEventListener("click", () => MaslogConfig.clearSession());
     document.getElementById("keepBooking").addEventListener("click", () => cancellationDialog.close());
     function cancelAndReleaseBooking() {
       document.getElementById("cancellationError").textContent = "";
+      cancellationSignIn.hidden = true;
       cancellationDialog.showModal();
     }
     document.getElementById("cancellationForm").addEventListener("submit", async (event) => {
@@ -908,6 +877,8 @@
         return;
       }
       document.getElementById("confirmCancellation").disabled = true;
+      document.getElementById("cancellationError").textContent = "";
+      cancellationSignIn.hidden = true;
       const buttons = document.querySelectorAll("#btnCancel, #btnCancelLate");
       buttons.forEach((btn) => {
         btn.disabled = true;
@@ -915,33 +886,17 @@
         btn.textContent = "Cancelling...";
       });
       try {
-        if (!cancellationReauth.hidden) {
-          const previousSession = MaslogConfig.getSession();
-          const renewed = await MaslogDB.login(previousSession.email, cancellationPassword.value);
-          if (String(renewed.userId) !== String(previousSession.userId)) throw new Error("Please sign in to the account that owns this booking.");
-          cancellationReauth.hidden = true;
-          cancellationPassword.required = false;
-          cancellationPassword.disabled = true;
-        }
         await MaslogDB.cancelClientBooking(id, reason);
         alert('Booking cancelled. Staff will confirm refund assistance and send instructions in Customer Service.');
         location.href = "my-bookings.html";
       } catch (err) {
-        if (err.code === "PORTAL_SESSION_EXPIRED") {
-          cancellationReauth.hidden = false;
-          cancellationPassword.disabled = false;
-          cancellationPassword.required = true;
-          cancellationPassword.focus();
-        }
+        cancellationSignIn.hidden = err.code !== "PORTAL_SESSION_EXPIRED";
         document.getElementById("cancellationError").textContent = err.message || "Could not cancel booking";
         document.getElementById("confirmCancellation").disabled = false;
         buttons.forEach((btn) => {
           btn.disabled = false;
           btn.textContent = btn.dataset.prevText || "Cancel Booking";
         });
-      } finally {
-        cancellationPassword.value = "";
-        hideCancellationPassword();
       }
     });
 
@@ -986,4 +941,3 @@
   <script src="booking-notifications.js" defer></script>
 </body>
 </html>
-
