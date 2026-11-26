@@ -10,6 +10,11 @@
     return `maslog_booking_${event}_seen_${userId}_${code}`;
   }
 
+  function noticeTime(booking) {
+    const statusTime = booking.status === "checked_in" ? booking.checkedInAt : booking.reviewedAt;
+    return Date.parse(statusTime) || Date.parse(booking.createdAt) || 0;
+  }
+
   function showApproval(booking, session) {
     const cancelled = booking.status === "cancelled";
     const previousFocus = document.activeElement;
@@ -79,13 +84,15 @@
       );
       const currentSession = MaslogConfig.getSession();
       if (currentSession?.role !== "client" || currentSession.userId !== session.userId) return;
-      const booking = bookings.find((item) => {
-        if (!["confirmed", "approved", "cancelled", "checked_in"].includes(item.status)) return false;
-        const key = storageKey(session.userId, item.id, item.status);
-        if (seen.has(key)) return false;
-        try { return localStorage.getItem(key) !== "1"; } catch (_) { return true; }
-      });
-      if (booking) showApproval(booking, session);
+      // Select the latest event before checking dismissal so old notices never follow it.
+      const booking = bookings
+        .filter((item) => ["confirmed", "approved", "cancelled", "checked_in"].includes(item.status))
+        .sort((a, b) => noticeTime(b) - noticeTime(a))[0];
+      if (!booking) return;
+      const key = storageKey(session.userId, booking.id, booking.status);
+      if (seen.has(key)) return;
+      try { if (localStorage.getItem(key) === "1") return; } catch (_) {}
+      showApproval(booking, session);
     } catch (error) {
       console.warn("Booking notification check could not finish; it will retry.");
     } finally { checking = false; }
