@@ -4,8 +4,8 @@
   const session = window.MaslogConfig?.getSession();
   if (!session?.userId) return;
   const staff = ['staff', 'admin'].includes(session.role);
-  const page = location.pathname.split('/').pop();
-  const showInbox = staff ? page === 'cancellations.html' : page === 'customer-service.html';
+  const page = location.pathname.replace(/\/+$/, '').split('/').pop().replace(/\.html$/, '');
+  const showInbox = staff ? page === 'cancellations' : page === 'customer-service';
   const db = MaslogConfig.getClient();
   let active = null, busy = false, requests = [], messages = [];
   let pendingOpen = null;
@@ -326,7 +326,7 @@
       const result = await db.from('cancellation_requests').select('*,bookings(booking_code)').order('created_at', { ascending: false });
       if (result.error) throw result.error;
       let nextRequests = result.data || [];
-      if (!staff && page === 'booking-detail.html') {
+      if (!staff && page === 'booking-detail') {
         const code = new URLSearchParams(location.search).get('id');
         const pending = nextRequests.find(r => r.bookings?.booking_code === code && !r.confirmed_at);
         if (pending) {
