@@ -104,6 +104,8 @@
     .counter-row:last-child { border-bottom: none; }
     .counter-row span { font-size: 0.88rem; }
     .counter-row small { display: block; font-size: 0.72rem; color: var(--text-muted); margin-top: 0.1rem; }
+    #visitorCountStatus { margin-top: 0.75rem; color: var(--text-muted); }
+    #visitorCountStatus.capacity-warning { color: #b42318; font-weight: 600; }
     .counter { display: flex; align-items: center; gap: 0.5rem; }
     .counter button { width: 32px; height: 32px; border-radius: 50%; background: var(--green-mint); color: var(--green-deep); font-size: 1.1rem; font-weight: 600; }
     .counter input { width: 48px; height: 32px; padding: 0 0.2rem; border: 1px solid #d8e5dc; border-radius: 8px; background: #fafcfa; color: var(--green-deep); font: inherit; font-weight: 600; text-align: center; }
@@ -221,7 +223,7 @@
       <div class="card">
         <h2>Entrance — How Many Persons?</h2>
         <div id="entranceRows"></div>
-        <p id="visitorCountStatus" role="status" aria-live="polite" style="margin-top:0.75rem;color:var(--text-muted);"></p>
+        <p id="visitorCountStatus" role="status" aria-live="polite"></p>
         <div class="guest-details" id="guestDetails"></div>
       </div>
       <div class="btn-row">
@@ -324,7 +326,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js?v=11"></script>
-  <script src="maslog-db.js?v=11"></script>
+  <script src="maslog-db.js?v=15"></script>
   <script src="user-app.js"></script>
   <script>
     const STEP_LABELS = ["Date", "Property", "Entrance", "Summary", "Payment"];
@@ -496,7 +498,7 @@
       // Start independent requests together; only date settings block the calendar.
       // allSettled also handles failures while we await the settings request.
       const bookingData = Promise.allSettled([
-        MaslogDB.getCurrentClient(),
+        MaslogDB.getCurrentClient({ includeDocuments: false }),
         MaslogDB.loadFees(),
       ]);
       settings = await MaslogDB.loadSettings();
@@ -813,19 +815,25 @@
       return visitorCapacityDate === booking.date && visitorCapacity
         ? Math.max(0, Number(visitorCapacity.remaining)) : 0;
     }
+    function visitorLimitWarning() {
+      const remaining = remainingVisitors();
+      const spaces = remaining === 1 ? "1 visitor space remains" : `${remaining} visitor spaces remain`;
+      return `Your group of ${groupSize()} exceeds the available capacity. ${spaces} for this date. Choose fewer visitors or another date.`;
+    }
     function updateVisitorControls() {
       const remaining = remainingVisitors();
       const total = groupSize();
       const invalidCount = Object.entries(booking.entrance).some(([key, count]) =>
         !Number.isSafeInteger(count) || count < (key === "adult" ? 1 : 0));
+      const status = document.getElementById("visitorCountStatus");
+      status.classList.toggle("capacity-warning", invalidCount || total > remaining);
       if (invalidCount) {
-        document.getElementById("visitorCountStatus").textContent = "Enter a whole-number visitor count. At least one adult is required.";
+        status.textContent = "Enter a whole-number visitor count. At least one adult is required.";
         document.getElementById("nextEntrance").disabled = true;
         return;
       }
-      document.getElementById("visitorCountStatus").textContent =
-        `${remaining} visitor spaces remaining for this date. Your group: ${total}.` +
-        (total > remaining ? " Choose fewer visitors or another date." : "");
+      status.textContent = total > remaining ? visitorLimitWarning()
+        : `${remaining} visitor spaces remaining for this date. Your group: ${total}.`;
       document.querySelectorAll(".counter").forEach(row => {
         const key = row.dataset.key;
         const count = booking.entrance[key];
@@ -849,7 +857,7 @@
         throw new Error("Enter valid whole-number visitor counts before continuing.");
       }
       if (groupSize() > remainingVisitors()) {
-        throw new Error(`Only ${remainingVisitors()} visitor spaces remain for this date. Choose fewer visitors or another date.`);
+        throw new Error(visitorLimitWarning());
       }
     }
 
@@ -867,10 +875,14 @@
       const input = row.querySelector("input");
       const minimum = key === "adult" ? 1 : 0;
       const updateCount = (value) => {
+        const wasOverLimit = groupSize() > remainingVisitors();
         const parsed = String(value).trim() === "" ? NaN : Number(value);
         booking.entrance[key] = parsed;
         input.value = value;
         updateVisitorControls();
+        if (!wasOverLimit && Number.isSafeInteger(groupSize()) && groupSize() > remainingVisitors()) {
+          showToast(visitorLimitWarning());
+        }
         if (!document.getElementById("nextEntrance").disabled) renderGuestDetails();
       };
       row.querySelectorAll("button").forEach((b) => {
@@ -1106,6 +1118,7 @@
       btn.textContent = "Submitting...";
       document.getElementById("bookingSubmitError")?.remove();
       try {
+        await checkGroupCapacity();
         await refreshBookedProperties();
         if (!props.length || props.some(isPropertyBlocked)) {
           showToast("Please choose an available property");

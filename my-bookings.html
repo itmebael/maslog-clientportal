@@ -233,7 +233,8 @@
       letter-spacing: 0.01em;
     }
 
-    .status.confirmed {
+    .status.confirmed,
+    .status.completed {
       background: #b7efc5;
       color: #146c43;
     }
@@ -483,9 +484,9 @@
       </div>
 
       <div class="filter-row" role="tablist" aria-label="Filter bookings">
-        <button type="button" class="filter-btn active" data-filter="all">All</button>
-        <button type="button" class="filter-btn" data-filter="confirmed">Confirmed</button>
+        <button type="button" class="filter-btn active" data-filter="confirmed">Confirmed</button>
         <button type="button" class="filter-btn" data-filter="pending">Pending</button>
+        <button type="button" class="filter-btn" data-filter="completed">Completed</button>
         <button type="button" class="filter-btn" data-filter="cancelled">Cancelled</button>
       </div>
 
@@ -625,10 +626,10 @@
         });
 
       function applyActiveFilter() {
-        const active = document.querySelector(".filter-btn.active")?.dataset.filter || "all";
+        const active = document.querySelector(".filter-btn.active")?.dataset.filter || "confirmed";
         let visible = 0;
         [...document.querySelectorAll(".booking-card")].forEach((card) => {
-          const show = active === "all" || card.dataset.status === active;
+          const show = card.dataset.status === active;
           card.style.display = show ? "" : "none";
           if (show) visible += 1;
         });

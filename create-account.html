@@ -566,6 +566,8 @@
             <li data-password-rule="number">Numbers</li>
             <li data-password-rule="special">Special character</li>
             <li data-password-rule="length">At least 8 characters</li>
+            <li data-password-rule="common">Avoid common words and number patterns</li>
+            <li data-password-rule="personal">Avoid your name and Gmail address</li>
           </ul>
         </div>
         <div class="field">
@@ -666,7 +668,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js?v=10"></script>
-  <script src="maslog-db.js?v=11"></script>
+  <script src="maslog-db.js?v=14"></script>
   <script src="registration-address.js"></script>
   <script>
     let stream = null;
@@ -691,21 +693,40 @@
     const otpCode = document.getElementById("otpCode");
     const gmailBadge = document.getElementById("gmailBadge");
     const passwordInput = document.getElementById("password");
+    const identityFields = {
+      firstName: document.getElementById("firstName"),
+      middleName: document.getElementById("middleInitial"),
+      lastName: document.getElementById("lastName"),
+      email: emailInput,
+    };
     const passwordRuleChecks = {
       lowercase: (value) => /[a-z]/.test(value),
       uppercase: (value) => /[A-Z]/.test(value),
       number: (value) => /[0-9]/.test(value),
       special: (value) => /[^A-Za-z0-9]/.test(value),
       length: (value) => value.length >= 8,
+      common: (value) => Boolean(value) && !MaslogDB.isCommonSignupPassword(value),
     };
     function updatePasswordRules() {
       const value = passwordInput.value;
+      const identity = Object.fromEntries(Object.entries(identityFields).map(([name, field]) => [name, field.value]));
+      const usesPersonalInfo = MaslogDB.usesPersonalInfoInPassword(value, identity);
       Object.entries(passwordRuleChecks).forEach(([rule, check]) => {
         document.querySelector(`[data-password-rule="${rule}"]`).classList.toggle("met", check(value));
       });
-      passwordInput.setCustomValidity(Object.values(passwordRuleChecks).every((check) => check(value)) ? "" : "Password must meet all listed requirements.");
+      document.querySelector('[data-password-rule="personal"]').classList.toggle("met", Boolean(value) && !usesPersonalInfo);
+      let message = "";
+      if (usesPersonalInfo) {
+        message = "Choose a password that is different from your name or Gmail address.";
+      } else if (MaslogDB.isCommonSignupPassword(value)) {
+        message = "Choose a less predictable password. Avoid common words and number patterns like 1234.";
+      } else if (!Object.values(passwordRuleChecks).every((check) => check(value))) {
+        message = "Password must meet all listed requirements.";
+      }
+      passwordInput.setCustomValidity(message);
     }
     passwordInput.addEventListener("input", updatePasswordRules);
+    Object.values(identityFields).forEach((field) => field.addEventListener("input", updatePasswordRules));
     updatePasswordRules();
 
     document.querySelectorAll(".password-toggle").forEach((toggle) => {
@@ -1039,7 +1060,7 @@
 
       updatePasswordRules();
       if (!passwordInput.validity.valid) {
-        showToast("Password must meet all listed requirements");
+        showToast(passwordInput.validationMessage);
         passwordInput.focus();
         return;
       }

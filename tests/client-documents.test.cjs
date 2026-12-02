@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { randomUUID } = require('node:crypto');
+const document = { readyState: 'loading', addEventListener() {} };
 
 function setup(uploadError) {
   const uploads = [];
@@ -31,7 +32,7 @@ function setup(uploadError) {
       return query;
     },
   };
-  const context = { console, Date, fetch, crypto: { randomUUID }, MaslogConfig: {
+  const context = { console, Date, fetch, document, crypto: { randomUUID }, MaslogConfig: {
     getClient: () => client, sha256: async () => 'hash',
   } };
   vm.runInNewContext(fs.readFileSync('maslog-db.js', 'utf8'), context);
@@ -40,7 +41,7 @@ function setup(uploadError) {
 
 const payload = {
   email: 'client@gmail.com', gmailVerified: true, firstName: 'Client', lastName: 'Test',
-  phone: '09123456789', password: 'password',
+  phone: '09123456789', password: 'Q7#mP2x!',
   address: {
     region: { code: '130000000', name: 'NCR' },
     province: { code: null, name: 'No province (independent city / NCR)' },
@@ -86,4 +87,38 @@ test('unsupported documents cannot be submitted', async () => {
   await assert.rejects(db.signUpClient({ ...payload, selfie: 'data:application/pdf;base64,AQID' }), /JPEG, PNG, or WebP/);
   assert.equal(uploads.length, 0);
   assert.equal(inserts.length, 0);
+});
+
+test('profile and booking retain account details and verification when document URLs cannot be signed', async () => {
+  const profile = {
+    user_id: 42, review_status: 'approved', gmail_verified: true,
+    camera_verified: true, id_verified: true, selfie_path: 'private/selfie.jpg',
+    valid_id_path: 'private/id.png',
+  };
+  const client = {
+    from(table) {
+      return {
+        select() { return this; },
+        eq() { return this; },
+        async maybeSingle() {
+          return { data: table === 'client_profiles' ? profile : { full_name: 'Client Test' } };
+        },
+      };
+    },
+    storage: { from: () => ({
+      createSignedUrl: async () => ({ error: new Error('Object not found') }),
+    }) },
+  };
+  const context = { document, MaslogConfig: { getSession: () => ({ userId: 42 }), getClient: () => client } };
+  vm.runInNewContext(fs.readFileSync('maslog-db.js', 'utf8'), context);
+  const db = context.MaslogDB;
+  const user = await db.getCurrentClient();
+  assert.equal(user.fullName, 'Client Test');
+  assert.equal(user.selfie, '');
+  assert.equal(user.idImage, '');
+  assert.equal(db.isUserVerified(user), true);
+  assert.equal(db.isUserVerified(await db.getCurrentClient({ includeDocuments: false })), true);
+  profile.review_status = 'pending';
+  assert.equal(db.isUserVerified(await db.getCurrentClient({ includeDocuments: false })), false);
+  assert.match(fs.readFileSync('book-online.html', 'utf8'), /getCurrentClient\(\{ includeDocuments: false \}\)/);
 });

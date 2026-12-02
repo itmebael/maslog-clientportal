@@ -335,7 +335,39 @@
   };
 
   // â€”â€”â€” Client signup â€”â€”â€”
+  db.usesPersonalInfoInPassword = function (password, { firstName, middleName, lastName, email } = {}) {
+    const normalize = (value) => String(value || "").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+    const normalized = normalize(password);
+    const namePassword = normalized.replace(/\p{N}/gu, "");
+    const names = [firstName, middleName, lastName, [firstName, lastName].join(" "), [firstName, middleName, lastName].join(" ")];
+    const username = String(email || "").trim().split("@")[0].split("+")[0];
+    return names.some((name) => {
+      const part = normalize(name);
+      return part !== "" && namePassword === part;
+    }) || [email, username].some((value) => {
+      const part = normalize(value);
+      if (!part) return false;
+      const index = normalized.indexOf(part);
+      return index !== -1 && /^\p{N}*$/u.test(normalized.slice(0, index) + normalized.slice(index + part.length));
+    });
+  };
+
+  db.isCommonSignupPassword = function (password) {
+    const normalized = String(password || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const digits = normalized.replace(/[^0-9]/g, "");
+    const letters = normalized.replace(/[^a-z]/g, "");
+    const hasNumberSequence = digits.length >= 4 &&
+      ("01234567890".includes(digits) || "09876543210".includes(digits) || /^(\d)\1+$/.test(digits));
+    return hasNumberSequence || /^(password|qwerty|letmein|welcome|admin)$/.test(letters) || normalized === "abc123";
+  };
+
   db.signUpClient = async function (payload) {
+    if (db.usesPersonalInfoInPassword(payload.password, { ...payload, middleName: payload.middleInitial })) {
+      throw new Error("Choose a password that is different from your name or email address.");
+    }
+    if (db.isCommonSignupPassword(payload.password)) {
+      throw new Error("This password is too common. Choose a different password.");
+    }
     const address = payload.address;
     if (!address || ["region", "province", "city", "barangay"].some(key => !address[key]?.name) ||
         ["region", "city", "barangay"].some(key => !address[key]?.code)) {
@@ -530,7 +562,7 @@
     return { emailNotification: null };
   };
 
-  db.getCurrentClient = async function () {
+  db.getCurrentClient = async function ({ includeDocuments = true } = {}) {
     const session = MaslogConfig.getSession();
     if (!session?.userId && !session?.email) return null;
 
@@ -592,6 +624,13 @@
       .maybeSingle();
     if (uErr) throw uErr;
 
+    const [selfie, idImage] = includeDocuments
+      ? await Promise.all([
+          resolveClientDocument(row.selfie_path).catch(() => ""),
+          resolveClientDocument(row.valid_id_path).catch(() => ""),
+        ])
+      : ["", ""];
+
     return {
       id: row.id,
       userId: row.user_id,
@@ -599,8 +638,8 @@
       email: user?.email || "",
       phone: user?.phone || "",
       idType: row.id_types?.name || "",
-      selfie: await resolveClientDocument(row.selfie_path),
-      idImage: await resolveClientDocument(row.valid_id_path),
+      selfie,
+      idImage,
       status: row.review_status === "approved" ? "approved" : row.review_status,
       verified: {
         gmail: !!(row.gmail_verified || row.gmail_staff_verified),
