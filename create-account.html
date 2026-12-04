@@ -481,7 +481,7 @@
     }
   </style>
   <link rel="stylesheet" href="client-ui.css" />
-  <script src="input-capitalization.js?v=2" defer></script>
+  <script src="input-capitalization.js?v=3" defer></script>
 </head>
 <body>
   <div class="page">
@@ -509,7 +509,7 @@
         </div>
         <div class="field">
           <label for="suffix">Suffix (optional)</label>
-          <input id="suffix" name="suffix" type="text" pattern="(?:Jr|Sr|II|III|IV)\.?" placeholder="Jr., Sr., II" maxlength="5" autocomplete="honorific-suffix" />
+          <input id="suffix" name="suffix" type="text" pattern="(?:JR|SR|II|III|IV)\.?" placeholder="JR., SR., II" maxlength="5" autocomplete="honorific-suffix" />
         </div>
         <div class="field">
           <label for="phone">Mobile Number</label>
@@ -668,7 +668,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js?v=10"></script>
-  <script src="maslog-db.js?v=14"></script>
+  <script src="maslog-db.js?v=15"></script>
   <script src="registration-address.js"></script>
   <script>
     let stream = null;

@@ -23,12 +23,18 @@ begin
  if email_input is null or length(email_input)>150 or password_input is null or length(password_input) not between 1 and 1024 or role_input is null or role_input not in ('staff','client') then raise exception 'Invalid email or password'; end if;
  select * into u from users where lower(email)=lower(btrim(email_input));
  select r.role_code into role_code from roles r where r.id=u.role_id;
- if u.id is null or u.status::text<>'active' or role_code is distinct from role_input or u.password_hash is distinct from encode(digest(password_input,'sha256'),'hex') then raise exception 'Invalid email or password'; end if;
+ if u.id is null or role_code is distinct from role_input or u.password_hash is distinct from encode(digest(password_input,'sha256'),'hex') then raise exception 'Invalid email or password'; end if;
+ if role_code='client' and u.status::text in ('pending','active') and exists(
+   select 1 from client_profiles p where p.user_id=u.id and p.review_status='pending'
+ ) then
+   raise exception 'Your account has not yet been verified by the administrators.';
+ end if;
+ if u.status::text<>'active' then raise exception 'Invalid email or password'; end if;
  session_token:=encode(gen_random_bytes(32),'hex'); expires:=now()+interval '8 hours';
  delete from portal_support_sessions where user_id=u.id and expires_at<=now();
  insert into portal_support_sessions(token_hash,user_id,password_version,expires_at) values(encode(digest(session_token,'sha256'),'hex'),u.id,u.password_hash,expires);
  update users set last_login_at=now() where id=u.id;
- return jsonb_build_object('userId',u.id,'email',u.email,'fullName',u.full_name,'phone',u.phone,'role',role_code,'portal',role_code,'supportToken',session_token,'supportExpiresAt',expires);
+ return jsonb_build_object('userId',u.id,'email',u.email,'fullName',u.full_name,'phone',u.phone,'role',role_code,'portal',role_code,'supportToken',session_token,'supportExpiresAt',expires,'firstLogin',u.last_login_at is null);
 end $$;
 create or replace function public.support_user_id() returns bigint language plpgsql stable security definer set search_path=public,extensions as $$
 declare token text:=portal_request_token(); matched bigint;
@@ -211,4 +217,3 @@ REVOKE ALL ON FUNCTION public.save_refund_attachment(bigint,text,text,text),publ
 GRANT EXECUTE ON FUNCTION public.start_booking_refund(bigint),public.confirm_booking_cancellation(bigint),public.open_client_refund_conversation(text),public.request_booking_cancellation(text,text),public.send_refund_message(bigint,text,text,text),public.read_refund_messages(bigint),public.save_refund_attachment(bigint,text,text,text),public.get_refund_attachment(text) TO anon,authenticated;
 NOTIFY pgrst, 'reload schema';
 COMMIT;
-

@@ -24,8 +24,10 @@
     field.setAttribute("autocapitalize", "words");
     const original = field.value;
     // Keep existing capitals (such as PWD and III), and capitalize word starts.
-    const words = value => value.replace(/(^|[^\p{L}\p{M}\p{N}])(\p{L})/gu,
-      (_, separator, letter) => separator + letter.toLocaleUpperCase());
+    const words = field.autocomplete === "honorific-suffix"
+      ? value => value.toUpperCase()
+      : value => value.replace(/(^|[^\p{L}\p{M}\p{N}])(\p{L})/gu,
+        (_, separator, letter) => separator + letter.toLocaleUpperCase());
     const updated = words(original);
     if (updated === original) return;
     const start = field.selectionStart;

@@ -170,7 +170,7 @@
 
     const { data: user, error } = await sb()
       .from("users")
-      .select("id, email, full_name, phone, status, role_id, roles(role_code, role_name)")
+      .select("id, email, full_name, phone, status, last_login_at, role_id, roles(role_code, role_name)")
       .eq("email", email)
       .maybeSingle();
     if (error) throw error;
@@ -179,6 +179,18 @@
     if (!user || roleCode !== "client") {
       await sb().auth.signOut();
       throw new Error("This Google email is not registered as an approved client account");
+    }
+    if (["pending", "active"].includes(user.status)) {
+      const { data: profile, error: profileError } = await sb()
+        .from("client_profiles")
+        .select("review_status")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (profileError || profile?.review_status === "pending") {
+        await sb().auth.signOut();
+        if (profileError) throw profileError;
+        throw new Error("Your account has not yet been verified by the administrators.");
+      }
     }
     if (user.status !== "active") {
       await sb().auth.signOut();
@@ -194,6 +206,7 @@
       phone: user.phone,
       role: "client",
       portal: "client",
+      firstLogin: user.last_login_at === null,
     };
     MaslogConfig.saveSession(session);
     return session;
@@ -387,7 +400,7 @@
     const middleInitial = String(payload.middleInitial || "").replace(/\./g, "").trim().slice(0, 1).toUpperCase();
     const lastName = String(payload.lastName || "").trim();
     const rawSuffix = String(payload.suffix || "").trim().replace(/\.$/, "");
-    const suffix = ({ jr: "Jr.", sr: "Sr.", ii: "II", iii: "III", iv: "IV" })[rawSuffix.toLowerCase()] || "";
+    const suffix = ({ jr: "JR.", sr: "SR.", ii: "II", iii: "III", iv: "IV" })[rawSuffix.toLowerCase()] || "";
     const fullName = [firstName, middleInitial ? `${middleInitial}.` : "", lastName, suffix]
       .filter(Boolean)
       .join(" ")
@@ -1131,7 +1144,9 @@
   db.isResourceFree = (rows, key, start = 0, duration = 24) =>
     Number.isInteger(start) && Number.isInteger(duration) && start >= 0 && duration > 0 && start + duration <= 24 &&
     !rows.some((row) => row.key === key && start < row.end && start + duration > row.start);
-  db.formatName = (name) => String(name || "").trim().toLocaleLowerCase("en-PH").replace(/(^|[\s.'\u2019-])(\p{L})/gu, (_, prefix, letter) => prefix + letter.toLocaleUpperCase("en-PH"));
+  db.formatName = (name) => String(name || "").trim().toLocaleLowerCase("en-PH")
+    .replace(/(^|[\s.'\u2019-])(\p{L})/gu, (_, prefix, letter) => prefix + letter.toLocaleUpperCase("en-PH"))
+    .replace(/\s(?:jr|sr|ii|iii|iv)\.?$/i, suffix => suffix.toUpperCase());
   db.availableStartHours = (rows, key, duration) => Array.from({ length: 24 }, (_, hour) => hour)
     .filter((hour) => db.isResourceFree(rows, key, hour, duration));
   db.listBookedPropertyIds = async function (bookingDate) {

@@ -658,7 +658,7 @@
           <span id="greetingText">Good morning,</span>
         </p>
         <h1 id="clientName">Client!</h1>
-        <p class="welcome">Welcome back! Let's make another great escape.</p>
+        <p class="welcome" id="welcomeText"></p>
       </div>
       <div class="bell-wrap">
         <button type="button" class="bell" id="bellBtn" aria-expanded="false" aria-haspopup="true" aria-controls="notifPanel" aria-label="Notifications">
@@ -783,12 +783,17 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js?v=10"></script>
-  <script src="maslog-db.js?v=11"></script>
+  <script src="maslog-db.js?v=12"></script>
   <script src="user-app.js"></script>
   <script>
     const session = MaslogConfig.getSession();
     if (!session || session.role !== "client") {
       location.href = "index.html";
+    } else {
+      document.getElementById("welcomeText").textContent = session.firstLogin ? "Welcome!" : "Welcome back!";
+      if (session.firstLogin) {
+        MaslogConfig.saveSession({ ...session, firstLogin: false });
+      }
     }
 
     const hour = new Date().getHours();
