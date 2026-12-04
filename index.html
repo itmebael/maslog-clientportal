@@ -130,13 +130,6 @@
           </button>
         </form>
 
-        <div class="or-row"><span>OR</span></div>
-
-        <button type="button" class="btn-google" id="googleLoginBtn">
-          <span class="google-mark" aria-hidden="true">G</span>
-          Log in with Google
-        </button>
-
         <div class="signup-row">
           <p>Don't have an account?</p>
           <a class="btn-create" href="create-account.html">
@@ -226,9 +219,6 @@
     const resetPassword = document.getElementById("resetPassword");
     const resetStatus = document.getElementById("resetStatus");
     const resetCodeBtn = document.getElementById("resetCodeBtn");
-    const googleLoginBtn = document.getElementById("googleLoginBtn");
-    const GOOGLE_LOGIN_KEY = "maslog_google_client_login";
-
     togglePassword.addEventListener("click", () => {
       const isVisible = passwordInput.type === "password";
       passwordInput.type = isVisible ? "text" : "password";
@@ -265,43 +255,6 @@
         }
       }
     });
-
-    googleLoginBtn.addEventListener("click", async () => {
-      const previous = googleLoginBtn.innerHTML;
-      googleLoginBtn.disabled = true;
-      googleLoginBtn.textContent = "Opening Google...";
-      localStorage.setItem(GOOGLE_LOGIN_KEY, "1");
-      try {
-        await MaslogDB.startGoogleClientLogin();
-      } catch (err) {
-        localStorage.removeItem(GOOGLE_LOGIN_KEY);
-        alert(err.message || "Google login failed");
-        googleLoginBtn.disabled = false;
-        googleLoginBtn.innerHTML = previous;
-      }
-    });
-
-    (async function completeGoogleLoginIfNeeded() {
-      if (localStorage.getItem(GOOGLE_LOGIN_KEY) !== "1") return;
-      const params = new URLSearchParams(location.search);
-      if (params.get("error")) {
-        localStorage.removeItem(GOOGLE_LOGIN_KEY);
-        alert(params.get("error_description") || "Google login was cancelled");
-        history.replaceState(null, document.title, location.pathname);
-        return;
-      }
-      try {
-        const session = await MaslogDB.completeGoogleClientLogin();
-        if (session) {
-          localStorage.setItem("portal", "client");
-          location.href = "user-dashboard.html";
-        }
-      } catch (err) {
-        alert(err.message || "Google login failed");
-      } finally {
-        localStorage.removeItem(GOOGLE_LOGIN_KEY);
-      }
-    })();
 
     function openResetModal() {
       resetStatus.textContent = "";
