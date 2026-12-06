@@ -1,4 +1,4 @@
--- Apply in the shared Supabase SQL editor to synchronize both portals.
+﻿-- Apply in the shared Supabase SQL editor to synchronize both portals.
 BEGIN;
 create or replace function public.request_booking_cancellation(code text, reason_text text) returns void language plpgsql security definer set search_path=public as $$
 declare b bookings;
@@ -20,5 +20,4 @@ SET booking_status = 'cancelled', cancellation_reason = r.reason
 FROM public.cancellation_requests AS r
 WHERE r.booking_id = b.id AND b.booking_status::text IN ('pending', 'confirmed');
 COMMIT;
-
 

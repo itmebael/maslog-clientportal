@@ -15,28 +15,32 @@
   function capitalize(field) {
     if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) &&
         !field.disabled && !field.readOnly &&
+        field.dataset.capitalize !== "first" &&
         (field instanceof HTMLTextAreaElement || ["text", "search", "email", "tel", "url"].includes(field.type)) &&
         !/password/i.test([field.id, field.name, field.autocomplete].join(" ")) &&
         /^n\/a$/i.test(field.value.trim())) {
       field.value = "";
     }
     if (!acceptsWords(field)) return;
-    field.setAttribute("autocapitalize", "words");
+    const firstOnly = field.dataset.capitalize === "first";
+    field.setAttribute("autocapitalize", firstOnly ? "off" : "words");
     const original = field.value;
     // Keep existing capitals (such as PWD and III), and capitalize word starts.
-    const words = field.autocomplete === "honorific-suffix"
+    const transform = firstOnly
+      ? value => value.replace(/\p{L}/u, letter => letter.toLocaleUpperCase())
+      : field.autocomplete === "honorific-suffix"
       ? value => value.toUpperCase()
       : value => value.replace(/(^|[^\p{L}\p{M}\p{N}])(\p{L})/gu,
         (_, separator, letter) => separator + letter.toLocaleUpperCase());
-    const updated = words(original);
+    const updated = transform(original);
     if (updated === original) return;
     const start = field.selectionStart;
     const end = field.selectionEnd;
     const direction = field.selectionDirection;
     field.value = updated;
     if (start !== null && end !== null) {
-      field.setSelectionRange(words(original.slice(0, start)).length,
-        words(original.slice(0, end)).length, direction);
+      field.setSelectionRange(transform(original.slice(0, start)).length,
+        transform(original.slice(0, end)).length, direction);
     }
   }
 
@@ -47,7 +51,9 @@
   document.addEventListener("compositionend", event => capitalize(event.target), true);
   document.addEventListener("change", event => capitalize(event.target), true);
   document.addEventListener("focusin", event => {
-    if (acceptsWords(event.target)) event.target.setAttribute("autocapitalize", "words");
+    if (acceptsWords(event.target)) {
+      event.target.setAttribute("autocapitalize", event.target.dataset.capitalize === "first" ? "off" : "words");
+    }
   }, true);
   document.addEventListener("submit", event => {
     if (event.target instanceof HTMLFormElement) {
