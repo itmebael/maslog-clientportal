@@ -1825,7 +1825,7 @@
 (function () {
   function loadRefundSupport() {
     const script = document.createElement('script');
-    script.src = 'refund-support.js?v=13';
+    script.src = 'refund-support.js?v=14';
     document.body.append(script);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadRefundSupport);
