@@ -8,7 +8,7 @@
   const showInbox = staff ? page === 'cancellations' : page === 'customer-service';
   const db = MaslogConfig.getClient();
   let active = null, busy = false, requests = [], messages = [];
-  let pendingOpen = null;
+  let pendingOpen = !staff && showInbox ? new URLSearchParams(location.search).get('request') : null;
   let notices = [];
   function messagingIdentity() { return MaslogConfig.getSupportIdentity ? MaslogConfig.getSupportIdentity() : db.auth.getUser(); }
   const style = document.createElement('style');
@@ -376,8 +376,22 @@
       let nextRequests = result.data || [];
       if (!staff && page === 'booking-detail') {
         const code = new URLSearchParams(location.search).get('id');
-        const pending = nextRequests.find(r => r.bookings?.booking_code === code && !r.confirmed_at);
-        if (pending) {
+        const request = nextRequests.find(r => code && r.bookings?.booking_code === code);
+        if (request?.confirmed_at) {
+          document.getElementById('cancellationPendingNotice')?.remove();
+          const link = document.getElementById('refundConversation');
+          if (!link && document.body.dataset.status !== 'cancelled') {
+            // Old booking links can still carry the pre-cancellation status.
+            const url = new URL(location.href);
+            url.searchParams.set('status', 'cancelled');
+            location.replace(url.href);
+            return;
+          }
+          if (link) {
+            link.href = 'customer-service.html?request=' + encodeURIComponent(request.id);
+            link.textContent = 'Open conversation';
+          }
+        } else if (request) {
           document.querySelectorAll('#btnCancel,#btnCancelLate').forEach(b => { b.disabled = true; b.textContent = 'Cancellation requested'; });
           if (!document.getElementById('cancellationPendingNotice')) {
             const notice = document.createElement('section'); notice.id = 'cancellationPendingNotice'; notice.setAttribute('role', 'status');
@@ -400,6 +414,11 @@
       if (box) {
         if (!staff && !requests.length) { await showStaffNotices({ rebuildOptions: true });return; }
         if (!staff) { box.hidden = false;box.querySelector('h2').textContent = 'Messages from Maslog staff'; }
+        if (!staff && pendingOpen && !requests.some(r => String(r.id) === pendingOpen)) {
+          box.querySelector('[data-summary]').textContent = 'This conversation is unavailable. Please refresh to try again.';
+          box.querySelector('form').hidden = true;
+          return;
+        }
         if (pendingOpen && requests.some(r => String(r.id) === pendingOpen)) {
           active = pendingOpen;pendingOpen = null;box.hidden = false;
           const opened = requests.find(r => String(r.id) === active);
